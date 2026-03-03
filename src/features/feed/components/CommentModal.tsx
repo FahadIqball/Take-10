@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -15,10 +15,22 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
+import database from '@react-native-firebase/database';
 import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
-import { Comment, User } from '../models/FeedModels';
+import { Comment, User, ReactionType } from '../models/FeedModels';
 import { CommentInput } from './CommentInput';
+import { feedService } from '../../../shared/services/FeedService';
+
+const reactionIconMap: Record<string, { icon: string; color: string; lib: 'ionic' | 'material' }> = {
+  like: { icon: 'thumbs-up', color: '#1877F2', lib: 'ionic' },
+  love: { icon: 'heart', color: '#F3425E', lib: 'ionic' },
+  care: { icon: 'heart', color: '#FAD64D', lib: 'ionic' },
+  haha: { icon: 'emoticon-happy', color: '#FAD64D', lib: 'material' },
+  wow: { icon: 'emoticon-neutral', color: '#FAD64D', lib: 'material' },
+  sad: { icon: 'emoticon-sad', color: '#FAD64D', lib: 'material' },
+  angry: { icon: 'emoticon-angry', color: '#E9710F', lib: 'material' },
+};
 
 interface CommentItemProps {
   comment: Comment;
@@ -76,7 +88,8 @@ interface CommentModalProps {
   onClose: () => void;
   postReactions: string;
   comments: Comment[];
-  currentUser: User;
+  currentUser?: User;
+  postId: string;
 }
 
 export const CommentModal: React.FC<CommentModalProps> = ({
@@ -85,7 +98,49 @@ export const CommentModal: React.FC<CommentModalProps> = ({
   postReactions,
   comments,
   currentUser,
+  postId,
 }) => {
+  const [liveComments, setLiveComments] = useState<Comment[]>([]);
+  const [liveReactionSummary, setLiveReactionSummary] = useState(postReactions);
+  const [liveReactionTypes, setLiveReactionTypes] = useState<ReactionType[]>([]);
+
+  useEffect(() => {
+    if (isVisible && postId) {
+      // Sync comments
+      const unsubscribeComments = feedService.subscribeToComments(postId, (cms) => {
+        setLiveComments(cms);
+      });
+
+      // Sync post reactions
+      const postRef = database().ref(`/posts/${postId}`);
+      const onPostValue = postRef.on('value', (snapshot) => {
+        const postData = snapshot.val();
+        if (postData) {
+          const reactionsObj = postData.reactions || {};
+          const reactionValues = Object.values(reactionsObj) as ReactionType[];
+          const uniqueTypes = Array.from(new Set(reactionValues)).slice(0, 3);
+          const totalReactions = reactionValues.length;
+          
+          let summary = '0';
+          if (totalReactions > 0) {
+            summary = totalReactions === 1 ? '1 reaction' : `${totalReactions} reactions`;
+          }
+          
+          setLiveReactionTypes(uniqueTypes);
+          setLiveReactionSummary(summary);
+        } else {
+          setLiveReactionTypes([]);
+          setLiveReactionSummary('0');
+        }
+      });
+
+      return () => {
+        unsubscribeComments();
+        postRef.off('value', onPostValue);
+      };
+    }
+  }, [isVisible, postId]);
+
   return (
     <Modal
       visible={isVisible}
@@ -109,19 +164,31 @@ export const CommentModal: React.FC<CommentModalProps> = ({
           <View style={styles.modalHeader}>
             <View style={styles.headerReactions}>
               <View style={styles.reactionRow}>
-                <View style={[styles.reactionIcon, { backgroundColor: Colors.facebook }]}>
-                  <Icon name="thumbs-up" size={scale(10)} color={Colors.white} />
-                </View>
-                <View style={[styles.reactionIcon, { backgroundColor: '#FFA12E' }]}>
-                  <Icon name="happy" size={scale(10)} color={Colors.white} />
-                </View>
-                <View style={[styles.reactionIcon, { backgroundColor: '#F3425E' }]}>
-                  <Icon name="heart" size={scale(10)} color={Colors.white} />
-                </View>
-                <Text style={styles.reactionTotal}>{postReactions.split(' ')[postReactions.split(' ').length - 2]}K</Text>
+                {liveReactionTypes.map((type, index) => {
+                  const data = reactionIconMap[type];
+                  if (!data) return null;
+                  return (
+                    <View 
+                      key={type} 
+                      style={[
+                        styles.reactionIcon, 
+                        { backgroundColor: data.color, zIndex: 10 - index }
+                      ]}
+                    >
+                      {data.lib === 'ionic' ? (
+                        <Icon name={data.icon} size={scale(10)} color={Colors.white} />
+                      ) : (
+                        <MaterialIcon name={data.icon} size={scale(10)} color={Colors.white} />
+                      )}
+                    </View>
+                  );
+                })}
+                <Text style={[styles.reactionTotal, liveReactionTypes.length > 0 && { marginLeft: scale(8) }]}>
+                  {liveReactionSummary ? liveReactionSummary.split(' ')[0] : '0'}
+                </Text>
               </View>
             </View>
-            <Text style={styles.shareCount}>97 shares</Text>
+            <Text style={styles.shareCount}>0 shares</Text>
           </View>
 
           <TouchableOpacity style={styles.relevantSelector}>
@@ -130,14 +197,17 @@ export const CommentModal: React.FC<CommentModalProps> = ({
           </TouchableOpacity>
 
           <FlatList
-            data={comments}
+            data={liveComments.length > 0 ? liveComments : comments}
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => <CommentItem comment={item} />}
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
           />
 
-          <CommentInput currentUser={currentUser} />
+          <CommentInput 
+            currentUser={currentUser || {} as User} 
+            postId={postId}
+          />
         </KeyboardAvoidingView>
       </View>
     </Modal>

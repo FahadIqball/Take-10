@@ -10,13 +10,18 @@ import {
   KeyboardAvoidingView,
   Platform,
   StatusBar,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
+import Video from 'react-native-video';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
-import { currentUser } from '../data/dummyFeedData';
+import { feedService } from '../../../shared/services/FeedService';
+import { mediaService, PickedFile } from '../../../shared/services/MediaService';
+import { authService } from '../../../shared/services/AuthService';
 
 interface CreatePostScreenProps {
   navigation: any;
@@ -29,8 +34,8 @@ const QuickChip: React.FC<{ icon: string; label: string }> = ({ icon, label }) =
   </TouchableOpacity>
 );
 
-const MediaCard: React.FC<{ icon: string; label: string; color?: string }> = ({ icon, label, color }) => (
-  <TouchableOpacity style={styles.mediaCard}>
+const MediaCard: React.FC<{ icon: string; label: string; color?: string; onPress?: () => void }> = ({ icon, label, color, onPress }) => (
+  <TouchableOpacity style={styles.mediaCard} onPress={onPress}>
     <MaterialIcon name={icon} size={scale(24)} color={color || Colors.black} />
     <Text style={styles.mediaLabel}>{label}</Text>
   </TouchableOpacity>
@@ -38,6 +43,41 @@ const MediaCard: React.FC<{ icon: string; label: string; color?: string }> = ({ 
 
 export const CreatePostScreen: React.FC<CreatePostScreenProps> = ({ navigation }) => {
   const [postText, setPostText] = useState('');
+  const [pickedMedia, setPickedMedia] = useState<PickedFile | null>(null);
+  const [isPosting, setIsPosting] = useState(false);
+  const user = authService.getCurrentUser();
+
+  const handlePickMedia = async () => {
+    try {
+      const result = await mediaService.pickMedia();
+      if (result) {
+        setPickedMedia(result);
+      }
+    } catch (error) {
+      console.error('Pick media error:', error);
+    }
+  };
+
+  const handlePost = async () => {
+    if (!postText.trim() && !pickedMedia) return;
+    
+    setIsPosting(true);
+    try {
+      await feedService.createPost(
+        postText,
+        pickedMedia?.resourceType === 'image' || pickedMedia?.resourceType === 'video' 
+          ? (pickedMedia as any) 
+          : undefined,
+        'public'
+      );
+      navigation.goBack();
+    } catch (error) {
+      console.error('Post creation error:', error);
+      Alert.alert('Error', 'Failed to create post. Please try again.');
+    } finally {
+      setIsPosting(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -57,8 +97,11 @@ export const CreatePostScreen: React.FC<CreatePostScreenProps> = ({ navigation }
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         {/* User Profile Info */}
         <View style={styles.userInfo}>
-          <Image source={{ uri: currentUser.avatar }} style={styles.avatar} />
-          <Text style={styles.userName}>{currentUser.name}</Text>
+          <Image 
+            source={{ uri: user?.photoURL || 'https://via.placeholder.com/150' }} 
+            style={styles.avatar} 
+          />
+          <Text style={styles.userName}>{user?.displayName || 'User'}</Text>
         </View>
 
         {/* Quick Action Chips */}
@@ -82,8 +125,33 @@ export const CreatePostScreen: React.FC<CreatePostScreenProps> = ({ navigation }
           multiline
           value={postText}
           onChangeText={setPostText}
-          autoFocus
+          autoFocus={!pickedMedia}
         />
+
+        {/* Media Preview */}
+        {pickedMedia && (
+          <View style={styles.mediaPreviewContainer}>
+            {pickedMedia.resourceType === 'video' ? (
+              <Video
+                source={{ uri: pickedMedia.uri }}
+                style={styles.mediaPreview}
+                resizeMode="cover"
+                repeat={true}
+                muted={true}
+                playInBackground={false}
+                playWhenInactive={false}
+              />
+            ) : (
+              <Image source={{ uri: pickedMedia.uri }} style={styles.mediaPreview} />
+            )}
+            <TouchableOpacity 
+              style={styles.removeMediaButton}
+              onPress={() => setPickedMedia(null)}
+            >
+              <Icon name="close-circle" size={scale(24)} color={Colors.white} />
+            </TouchableOpacity>
+          </View>
+        )}
       </ScrollView>
 
       {/* Media Options Bar (Bottom Sticky) */}
@@ -93,7 +161,12 @@ export const CreatePostScreen: React.FC<CreatePostScreenProps> = ({ navigation }
         <View style={styles.bottomSection}>
           <View style={styles.mediaOptionsRow}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.mediaScrollContent}>
-              <MediaCard icon="image-multiple" label="Gallery" color="#45BD62" />
+              <MediaCard 
+                icon="image-multiple" 
+                label="Gallery" 
+                color="#45BD62" 
+                onPress={handlePickMedia}
+              />
               <MediaCard icon="auto-fix" label="AI images" color="#1877F2" />
               <MediaCard icon="gif" label="GIF" color="#2ABBA7" />
               <MediaCard icon="map-marker" label="Location" color="#F3425E" />
@@ -117,10 +190,15 @@ export const CreatePostScreen: React.FC<CreatePostScreenProps> = ({ navigation }
             </View>
             
             <TouchableOpacity 
-              style={[styles.postButton, !postText && styles.postButtonDisabled]}
-              disabled={!postText}
+              style={[styles.postButton, (!postText.trim() && !pickedMedia) && styles.postButtonDisabled]}
+              onPress={handlePost}
+              disabled={(!postText.trim() && !pickedMedia) || isPosting}
             >
-              <Text style={[styles.postButtonText, !postText && styles.postTextDisabled]}>Post</Text>
+              {isPosting ? (
+                <ActivityIndicator color={Colors.white} size="small" />
+              ) : (
+                <Text style={[styles.postButtonText, (!postText.trim() && !pickedMedia) && styles.postTextDisabled]}>Post</Text>
+              )}
             </TouchableOpacity>
           </View>
         </View>
@@ -279,5 +357,24 @@ const styles = StyleSheet.create({
   },
   postTextDisabled: {
     color: '#B0B3B8',
+  },
+  mediaPreviewContainer: {
+    marginHorizontal: scale(15),
+    marginTop: verticalScale(10),
+    borderRadius: scale(8),
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  mediaPreview: {
+    width: '100%',
+    height: scale(250),
+    borderRadius: scale(8),
+  },
+  removeMediaButton: {
+    position: 'absolute',
+    top: scale(10),
+    right: scale(10),
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    borderRadius: scale(15),
   },
 });

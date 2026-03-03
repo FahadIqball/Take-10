@@ -14,16 +14,15 @@ export interface PickedFile {
 
 class MediaService {
   /**
-   * Opens the device image gallery for photos.
+   * Opens the device gallery for both images and videos.
    */
-  async pickImage(): Promise<PickedFile | null> {
+  async pickMedia(): Promise<PickedFile | null> {
     return new Promise((resolve) => {
       launchImageLibrary(
         {
-          mediaType: 'photo',
+          mediaType: 'mixed',
           quality: 0.8,
-          maxWidth: 1280,
-          maxHeight: 1280,
+          selectionLimit: 1,
           includeBase64: false,
         },
         (response: ImagePickerResponse) => {
@@ -33,15 +32,24 @@ class MediaService {
           }
 
           const asset: Asset = response.assets[0];
+          const isVideo = asset.type?.startsWith('video/') || asset.duration !== undefined;
+          
           resolve({
             uri: asset.uri || '',
-            type: asset.type || 'image/jpeg',
-            fileName: asset.fileName || `photo_${Date.now()}.jpg`,
-            resourceType: 'image'
+            type: asset.type || (isVideo ? 'video/mp4' : 'image/jpeg'),
+            fileName: asset.fileName || `${isVideo ? 'video' : 'photo'}_${Date.now()}.${isVideo ? 'mp4' : 'jpg'}`,
+            resourceType: isVideo ? 'video' : 'image'
           });
         }
       );
     });
+  }
+
+  /**
+   * Opens the device image gallery for photos.
+   */
+  async pickImage(): Promise<PickedFile | null> {
+    return this.pickMedia(); // Leverage mixed picker for generic 'pickImage' calls to be more inclusive
   }
 
   /**

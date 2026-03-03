@@ -23,6 +23,7 @@ export type RootStackParamList = {
     PrivacySettings: undefined;
     Feed: undefined;
     PostDetail: { post: any };
+    MediaViewer: { post: any };
     CreatePost: undefined;
 };
 

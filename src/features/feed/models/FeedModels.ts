@@ -51,4 +51,5 @@ export interface FeedPost {
   privacy: 'public' | 'friends' | 'private';
   location?: string;
   taggedUsers?: string[];
+  currentUserReaction?: ReactionType | null;
 }

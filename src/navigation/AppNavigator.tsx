@@ -22,6 +22,7 @@ import { PrivacySettingsScreen } from '../features/settings/screens/PrivacySetti
 import { FeedScreen } from '../features/feed/screens/FeedScreen';
 import { PostDetailScreen } from '../features/feed/screens/PostDetailScreen';
 import { CreatePostScreen } from '../features/feed/screens/CreatePostScreen';
+import { MediaViewerScreen } from '../features/feed/screens/MediaViewerScreen';
 import { DrawerNavigator } from './DrawerNavigator';
 import { AdminNavigator } from './AdminNavigator';
 import { RootStackParamList } from './navigation';
@@ -83,6 +84,7 @@ export const AppNavigator = () => {
             <Stack.Screen name="PrivacySettings" component={PrivacySettingsScreen} />
             <Stack.Screen name="Feed" component={FeedScreen} />
             <Stack.Screen name="PostDetail" component={PostDetailScreen} />
+            <Stack.Screen name="MediaViewer" component={MediaViewerScreen} />
             <Stack.Screen name="CreatePost" component={CreatePostScreen} />
             <Stack.Screen name="MainApp" component={DrawerNavigator} />
             <Stack.Screen name="AdminApp" component={AdminNavigator} />

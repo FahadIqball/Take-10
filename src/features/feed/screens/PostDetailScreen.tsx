@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -10,16 +10,18 @@ import {
   Platform,
   StatusBar,
 } from 'react-native';
+import Video from 'react-native-video';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
-import { FeedPost as FeedPostModel, Comment } from '../models/FeedModels';
+import { FeedPost as FeedPostModel, Comment, User } from '../models/FeedModels';
 import { PostHeader } from '../components/PostHeader';
 import { PostStats } from '../components/PostStats';
 import { PostActions } from '../components/PostActions';
 import { CommentInput } from '../components/CommentInput';
-import { currentUser } from '../data/dummyFeedData';
+import { feedService } from '../../../shared/services/FeedService';
+import { authService } from '../../../shared/services/AuthService';
 
 interface PostDetailScreenProps {
   route: {
@@ -65,6 +67,21 @@ const CommentItem: React.FC<{ comment: Comment; isReply?: boolean }> = ({ commen
 
 export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({ route, navigation }) => {
   const { post } = route.params;
+  const [liveComments, setLiveComments] = useState<Comment[]>([]);
+  const firebaseUser = authService.getCurrentUser();
+  
+  const currentUser: User | undefined = firebaseUser ? {
+    id: firebaseUser.uid,
+    name: firebaseUser.displayName || 'User',
+    avatar: firebaseUser.photoURL || 'https://via.placeholder.com/150'
+  } : undefined;
+
+  useEffect(() => {
+    const unsubscribe = feedService.subscribeToComments(post.id, (cms) => {
+      setLiveComments(cms);
+    });
+    return () => unsubscribe();
+  }, [post.id]);
 
   const renderHeader = () => (
     <View style={styles.postBody}>
@@ -79,12 +96,34 @@ export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({ route, navig
         <Text style={styles.postText}>{post.content}</Text>
       </View>
       {post.media && (
-        <Image source={{ uri: post.media.url }} style={styles.postMedia} resizeMode="cover" />
+        <TouchableOpacity 
+          activeOpacity={0.9}
+          onPress={() => navigation.navigate('MediaViewer', { post })}
+        >
+          {post.media.type === 'video' ? (
+            <Video
+              source={{ uri: post.media.url }}
+              style={styles.postMedia}
+              resizeMode="cover"
+              repeat={true}
+              muted={true}
+              paused={false}
+              pointerEvents="none"
+            />
+          ) : (
+            <Image source={{ uri: post.media.url }} style={styles.postMedia} resizeMode="cover" />
+          )
+        }
+        </TouchableOpacity>
       )}
       <View style={styles.statsDivider}>
-        <PostStats reactionSummary={post.reactionSummary} commentsCount={post.commentsCount} />
+        <PostStats 
+          reactionSummary={post.reactionSummary} 
+          commentsCount={post.commentsCount} 
+          reactions={post.reactions}
+        />
       </View>
-      <PostActions />
+      <PostActions postId={post.id} initialReaction={post.currentUserReaction} />
       <View style={styles.relevantBar}>
         <Text style={styles.relevantText}>Most relevant</Text>
         <Icon name="chevron-down" size={scale(16)} color={Colors.black} />
@@ -105,7 +144,7 @@ export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({ route, navig
           <TouchableOpacity style={styles.headerIcon}>
             <Icon name="search" size={scale(22)} color={Colors.black} />
           </TouchableOpacity>
-          <Image source={{ uri: currentUser.avatar }} style={styles.headerAvatar} />
+          <Image source={{ uri: currentUser?.avatar }} style={styles.headerAvatar} />
         </View>
       </View>
 
@@ -114,14 +153,17 @@ export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({ route, navig
         style={styles.flex}
       >
         <FlatList
-          data={post.latestComments}
+          data={liveComments.length > 0 ? liveComments : post.latestComments}
           keyExtractor={(item) => item.id}
           ListHeaderComponent={renderHeader}
           renderItem={({ item }) => <CommentItem comment={item} />}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
         />
-        <CommentInput currentUser={currentUser} />
+        <CommentInput 
+          currentUser={currentUser || {} as User} 
+          postId={post.id}
+        />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

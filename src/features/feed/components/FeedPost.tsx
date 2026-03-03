@@ -1,13 +1,14 @@
 import React from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Image, TouchableOpacity, Pressable, Alert } from 'react-native';
+import Video from 'react-native-video';
 import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
-import { FeedPost as FeedPostModel } from '../models/FeedModels';
+import { FeedPost as FeedPostModel, User } from '../models/FeedModels';
 import { PostHeader } from './PostHeader';
 import { PostStats } from './PostStats';
 import { PostActions } from './PostActions';
 import { CommentModal } from './CommentModal';
-import { currentUser } from '../data/dummyFeedData';
+import { authService } from '../../../shared/services/AuthService';
 import { useNavigation } from '@react-navigation/native';
 
 interface FeedPostProps {
@@ -17,40 +18,78 @@ interface FeedPostProps {
 export const FeedPost: React.FC<FeedPostProps> = ({ post }) => {
   const navigation = useNavigation<any>();
   const [isCommentModalVisible, setCommentModalVisible] = React.useState(false);
+  const firebaseUser = authService.getCurrentUser();
+  
+  const currentUser: User | undefined = firebaseUser ? {
+    id: firebaseUser.uid,
+    name: firebaseUser.displayName || 'User',
+    avatar: firebaseUser.photoURL || 'https://via.placeholder.com/150'
+  } : undefined;
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity 
-        activeOpacity={0.9} 
-        onPress={() => navigation.navigate('PostDetail', { post })}
-      >
-        <PostHeader 
-          userName={post.userName}
-          userAvatar={post.userAvatar}
-          timestamp={post.timestamp}
-          location={post.location}
-          taggedUsers={post.taggedUsers}
-        />
-        
-        <View style={styles.contentSection}>
-          <Text style={styles.contentText}>{post.content}</Text>
-        </View>
+      <View style={styles.contentContainer}>
+        <TouchableOpacity 
+          activeOpacity={0.9} 
+          onPress={() => navigation.navigate('PostDetail', { post })}
+        >
+          <PostHeader 
+            userName={post.userName}
+            userAvatar={post.userAvatar}
+            timestamp={post.timestamp}
+            location={post.location}
+            taggedUsers={post.taggedUsers}
+          />
+          
+          <View style={styles.contentSection}>
+            <Text style={styles.contentText}>{post.content}</Text>
+          </View>
+        </TouchableOpacity>
         
         {post.media && (
-          <Image 
-            source={{ uri: post.media.url }} 
-            style={styles.mediaImage}
-            resizeMode="cover"
-          />
+          <Pressable 
+            onPress={() => {
+              navigation.navigate('MediaViewer', { post });
+            }}
+            style={({ pressed }) => [
+              styles.mediaPressable,
+              { opacity: pressed ? 0.9 : 1 }
+            ]}
+          >
+            <View pointerEvents="none">
+              {post.media.type === 'video' ? (
+                <Video
+                  source={{ uri: post.media.url }}
+                  style={styles.mediaImage}
+                  resizeMode="cover"
+                  repeat={true}
+                  muted={true}
+                  paused={false}
+                  ignoreSilentSwitch="obey"
+                />
+              ) : (
+                <Image 
+                  source={{ uri: post.media.url }} 
+                  style={styles.mediaImage}
+                  resizeMode="cover"
+                />
+              )}
+            </View>
+          </Pressable>
         )}
-      </TouchableOpacity>
+      </View>
       
       <PostStats 
         reactionSummary={post.reactionSummary}
         commentsCount={post.commentsCount}
+        reactions={post.reactions}
       />
       
-      <PostActions onCommentPress={() => setCommentModalVisible(true)} />
+      <PostActions 
+        postId={post.id}
+        initialReaction={post.currentUserReaction}
+        onCommentPress={() => setCommentModalVisible(true)} 
+      />
 
       <CommentModal 
         isVisible={isCommentModalVisible}
@@ -58,6 +97,7 @@ export const FeedPost: React.FC<FeedPostProps> = ({ post }) => {
         postReactions={post.reactionSummary}
         comments={post.latestComments}
         currentUser={currentUser}
+        postId={post.id}
       />
     </View>
   );
@@ -80,5 +120,14 @@ const styles = StyleSheet.create({
   mediaImage: {
     width: '100%',
     height: scale(300),
+  },
+  contentContainer: {
+  },
+  mediaPressable: {
+    width: '100%',
+    height: scale(300),
+    overflow: 'hidden',
+    backgroundColor: '#000',
+    zIndex: 999,
   },
 });

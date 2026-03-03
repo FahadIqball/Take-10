@@ -8,27 +8,32 @@ import {
   Image,
   Keyboard,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
 import { User } from '../models/FeedModels';
+import { feedService } from '../../../shared/services/FeedService';
 
 interface CommentInputProps {
   currentUser: User;
   onSend?: (text: string) => void;
   placeholder?: string;
+  postId?: string;
 }
 
 export const CommentInput: React.FC<CommentInputProps> = ({
   currentUser,
   onSend,
   placeholder = "Write a comment...",
+  postId,
 }) => {
   const [isKeyboardVisible, setKeyboardVisible] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const [commentText, setCommentText] = useState('');
+  const [isSending, setIsSending] = useState(false);
 
   useEffect(() => {
     const showSubscription = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
@@ -39,12 +44,22 @@ export const CommentInput: React.FC<CommentInputProps> = ({
     };
   }, []);
 
-  const handleSend = () => {
-    if (commentText.trim()) {
-      onSend?.(commentText);
-      setCommentText('');
-      Keyboard.dismiss();
-      setIsFocused(false);
+  const handleSend = async () => {
+    if (commentText.trim() && !isSending) {
+      setIsSending(true);
+      try {
+        if (postId) {
+          await feedService.addComment(postId, commentText);
+        }
+        onSend?.(commentText);
+        setCommentText('');
+        Keyboard.dismiss();
+        setIsFocused(false);
+      } catch (error) {
+        console.error('Add comment error:', error);
+      } finally {
+        setIsSending(false);
+      }
     }
   };
 

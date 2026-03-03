@@ -3,23 +3,27 @@ import { View, Text, StyleSheet, Image, TouchableOpacity, TextInput } from 'reac
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
-import { currentUser } from '../data/dummyFeedData';
+import { authService } from '../../../shared/services/AuthService';
 import { useNavigation } from '@react-navigation/native';
 
 export const CreatePostCard: React.FC = () => {
   const navigation = useNavigation<any>();
+  const user = authService.getCurrentUser();
+
+  const userAvatar = user?.photoURL || 'https://via.placeholder.com/150';
+  const userName = user?.displayName || 'User';
 
   return (
     <View style={styles.container}>
       <View style={styles.inputRow}>
         <TouchableOpacity onPress={() => navigation.navigate('CreatePost')}>
-          <Image source={{ uri: currentUser.avatar }} style={styles.avatar} />
+          <Image source={{ uri: userAvatar }} style={styles.avatar} />
         </TouchableOpacity>
         <TouchableOpacity 
           style={styles.inputBox}
           onPress={() => navigation.navigate('CreatePost')}
         >
-          <Text style={styles.placeholderText}>What's on your mind, {currentUser.name.split(' ')[0]}?</Text>
+          <Text style={styles.placeholderText}>What's on your mind, {userName.split(' ')[0]}?</Text>
         </TouchableOpacity>
         <TouchableOpacity>
           <Icon name="images-outline" size={scale(24)} color="#45BD62" />
