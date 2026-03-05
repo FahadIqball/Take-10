@@ -203,11 +203,18 @@ class FeedService {
   /**
    * React (or toggle reaction) to a post
    */
-  async reactToPost(postId: string, reactionType: ReactionType) {
+  async reactToPost(postId: string, reactionType: ReactionType | null) {
     const user = auth().currentUser;
     if (!user) return;
 
     const reactionRef = database().ref(`/posts/${postId}/reactions/${user.uid}`);
+    
+    if (reactionType === null) {
+      // Explicit removal
+      await reactionRef.remove();
+      return;
+    }
+
     const snapshot = await reactionRef.once('value');
     
     if (snapshot.exists() && snapshot.val() === reactionType) {

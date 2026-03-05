@@ -125,7 +125,7 @@ export const MediaViewerScreen: React.FC<MediaViewerScreenProps> = ({ route, nav
   // Common Actions
   const handleLike = async () => {
     const newReaction = post.currentUserReaction ? null : 'like';
-    await feedService.reactToPost(post.id, newReaction as any || 'like');
+    await feedService.reactToPost(post.id, newReaction);
   };
 
   const handleSelectReaction = async (type: ReactionType) => {

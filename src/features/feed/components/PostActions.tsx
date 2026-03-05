@@ -39,7 +39,7 @@ export const PostActions: React.FC<PostActionsProps> = ({ onCommentPress, postId
   const handleLikePress = async () => {
     const next = selectedReaction ? null : 'like';
     setSelectedReaction(next as ReactionType | null);
-    await feedService.reactToPost(postId, 'like');
+    await feedService.reactToPost(postId, next);
   };
 
   const handleSelect = async (type: ReactionType) => {
