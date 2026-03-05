@@ -23,17 +23,21 @@ import { Colors } from '../../../shared/theme/colors';
 import { FeedPost, ReactionType, User } from '../models/FeedModels';
 import { CommentModal } from '../components/CommentModal';
 import { ReactionPicker } from '../components/ReactionPicker';
+import { ShareModal } from '../components/ShareModal';
 import { authService } from '../../../shared/services/AuthService';
 import { feedService } from '../../../shared/services/FeedService';
+import { Avatar } from '../../../shared/components/Avatar';
 
-const reactionData: Record<ReactionType, { icon: string; lib: 'ionic' | 'material'; color: string; label: string }> = {
-  like: { icon: 'thumbs-up', lib: 'ionic', color: '#1877F2', label: 'Like' },
-  love: { icon: 'heart', lib: 'ionic', color: '#F3425E', label: 'Love' },
-  care: { icon: 'heart', lib: 'ionic', color: '#FAD64D', label: 'Care' },
-  haha: { icon: 'emoticon-happy', lib: 'material', color: '#FAD64D', label: 'Haha' },
-  wow: { icon: 'emoticon-neutral', lib: 'material', color: '#FAD64D', label: 'Wow' },
-  sad: { icon: 'emoticon-sad', lib: 'material', color: '#FAD64D', label: 'Sad' },
-  angry: { icon: 'emoticon-angry', lib: 'material', color: '#E9710F', label: 'Angry' },
+import { Images } from '../../../assets/images';
+
+const reactionData: Record<ReactionType, { icon: any; color: string; label: string }> = {
+  like: { icon: Images.reacts.like, color: '#1877F2', label: 'Like' },
+  love: { icon: Images.reacts.love, color: '#F3425E', label: 'Love' },
+  care: { icon: Images.reacts.care, color: '#FAD64D', label: 'Care' },
+  haha: { icon: Images.reacts.haha, color: '#FAD64D', label: 'Haha' },
+  wow: { icon: Images.reacts.wow, color: '#FAD64D', label: 'Wow' },
+  sad: { icon: Images.reacts.sad, color: '#FAD64D', label: 'Sad' },
+  angry: { icon: Images.reacts.angry, color: '#E9710F', label: 'Angry' },
 };
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -51,6 +55,7 @@ export const MediaViewerScreen: React.FC<MediaViewerScreenProps> = ({ route, nav
   const initialPost = route.params.post;
   const [post, setPost] = useState<FeedPost>(initialPost);
   const [isCommentModalVisible, setCommentModalVisible] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
   const [commentText, setCommentText] = useState('');
   
   // Video specific states
@@ -61,17 +66,12 @@ export const MediaViewerScreen: React.FC<MediaViewerScreenProps> = ({ route, nav
   const videoRef = useRef<any>(null);
   const controlsTimer = useRef<any>(null);
 
-  // Reaction Picker states
-  const [showReactionPicker, setShowReactionPicker] = useState(false);
-  const [anchorY, setAnchorY] = useState(0);
-  const likeButtonRef = useRef<View>(null);
-
   const firebaseUser = authService.getCurrentUser();
   
   const currentUser: User | undefined = firebaseUser ? {
     id: firebaseUser.uid,
     name: firebaseUser.displayName || 'User',
-    avatar: firebaseUser.photoURL || 'https://via.placeholder.com/150'
+    avatar: firebaseUser.photoURL
   } : undefined;
 
   // Real-time synchronization (Common for both)
@@ -103,6 +103,10 @@ export const MediaViewerScreen: React.FC<MediaViewerScreenProps> = ({ route, nav
 
       const commentsSnap = await database().ref(`/post_comments/${initialPost.id}`).once('value');
       const commentsCount = commentsSnap.numChildren();
+      
+      const sharesQuery = database().ref('/posts').orderByChild('sharedPostId').equalTo(initialPost.id);
+      const sharesSnap = await sharesQuery.once('value');
+      const sharesCount = sharesSnap.numChildren();
 
       setPost(prev => ({
         ...prev,
@@ -111,6 +115,7 @@ export const MediaViewerScreen: React.FC<MediaViewerScreenProps> = ({ route, nav
         currentUserReaction,
         reactionSummary,
         commentsCount,
+        sharesCount,
       }));
     });
 
@@ -123,16 +128,8 @@ export const MediaViewerScreen: React.FC<MediaViewerScreenProps> = ({ route, nav
     await feedService.reactToPost(post.id, newReaction as any || 'like');
   };
 
-  const handleLongPressLike = () => {
-    likeButtonRef.current?.measureInWindow((x, y, width, height) => {
-      setAnchorY(y);
-      setShowReactionPicker(true);
-    });
-  };
-
   const handleSelectReaction = async (type: ReactionType) => {
     await feedService.reactToPost(post.id, type);
-    setShowReactionPicker(false);
   };
 
   const handleSendComment = async () => {
@@ -232,38 +229,22 @@ export const MediaViewerScreen: React.FC<MediaViewerScreenProps> = ({ route, nav
 
       {/* Side Actions */}
       <View style={styles.sideActions}>
-        <TouchableOpacity 
-          ref={likeButtonRef}
-          style={styles.actionButton} 
-          onPress={handleLike}
-          onLongPress={handleLongPressLike}
-          delayLongPress={300}
-        >
-          <View style={styles.actionIconContainer}>
-            {post.currentUserReaction && reactionData[post.currentUserReaction] ? (
-              reactionData[post.currentUserReaction].lib === 'ionic' ? (
-                <Icon 
-                  name={reactionData[post.currentUserReaction].icon} 
-                  size={scale(28)} 
-                  color={reactionData[post.currentUserReaction].color} 
-                />
+        <ReactionPicker onSelect={handleSelectReaction} onTapLike={handleLike}>
+          <View style={styles.actionButton}>
+            <View style={styles.actionIconContainer}>
+              {post.currentUserReaction && reactionData[post.currentUserReaction] ? (
+                 <Image
+                   source={reactionData[post.currentUserReaction].icon}
+                   style={{ width: scale(28), height: scale(28) }}
+                   resizeMode="contain"
+                 />
               ) : (
-                <MaterialIcon 
-                  name={reactionData[post.currentUserReaction].icon} 
-                  size={scale(28)} 
-                  color={reactionData[post.currentUserReaction].color} 
-                />
-              )
-            ) : (
-              <Icon 
-                name="thumbs-up-outline" 
-                size={scale(28)} 
-                color={Colors.white} 
-              />
-            )}
+                <Icon name="thumbs-up-outline" size={scale(28)} color={Colors.white} />
+              )}
+            </View>
+            <Text style={styles.sideActionText}>{post.reactions.reduce((acc, r) => acc + r.count, 0)}</Text>
           </View>
-          <Text style={styles.sideActionText}>{post.reactions.reduce((acc, r) => acc + r.count, 0)}</Text>
-        </TouchableOpacity>
+        </ReactionPicker>
 
         <TouchableOpacity style={styles.actionButton} onPress={() => setCommentModalVisible(true)}>
           <View style={styles.actionIconContainer}>
@@ -272,11 +253,11 @@ export const MediaViewerScreen: React.FC<MediaViewerScreenProps> = ({ route, nav
           <Text style={styles.sideActionText}>{post.commentsCount}</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.actionButton}>
+        <TouchableOpacity style={styles.actionButton} onPress={() => setShowShareModal(true)}>
           <View style={styles.actionIconContainer}>
             <Icon name="share-social-outline" size={scale(28)} color={Colors.white} />
           </View>
-          <Text style={styles.sideActionText}>3</Text>
+          <Text style={styles.sideActionText}>{post.sharesCount || 0}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.actionButton}>
@@ -294,7 +275,7 @@ export const MediaViewerScreen: React.FC<MediaViewerScreenProps> = ({ route, nav
       {/* Bottom Info Section */}
       <View style={styles.reelsBottomInfo}>
         <View style={styles.userInfoRow}>
-          <Image source={{ uri: post.userAvatar }} style={styles.userAvatar} />
+          <Avatar uri={post.userAvatar} size={38} style={{ borderWidth: 1.5, borderColor: Colors.white }} />
           <Text style={styles.reelsUserName}>{post.userName}</Text>
           <MaterialIcon name="check-circle" size={scale(14)} color="#3897f0" style={styles.verifiedIcon} />
           <TouchableOpacity style={styles.followButton}>
@@ -383,68 +364,51 @@ export const MediaViewerScreen: React.FC<MediaViewerScreenProps> = ({ route, nav
 
         <View style={styles.standardActionRow}>
           <View style={styles.standardStatsLeft}>
-            <TouchableOpacity 
-              ref={likeButtonRef}
-              style={styles.standardActionItem} 
-              onPress={handleLike}
-              onLongPress={handleLongPressLike}
-              delayLongPress={300}
-            >
-              {post.currentUserReaction && reactionData[post.currentUserReaction] ? (
-                reactionData[post.currentUserReaction].lib === 'ionic' ? (
-                  <Icon 
-                    name={reactionData[post.currentUserReaction].icon} 
-                    size={scale(22)} 
-                    color={reactionData[post.currentUserReaction].color} 
+            <ReactionPicker onSelect={handleSelectReaction} onTapLike={handleLike}>
+              <View style={styles.standardActionItem}>
+                {post.currentUserReaction && reactionData[post.currentUserReaction] ? (
+                  <Image
+                    source={reactionData[post.currentUserReaction].icon}
+                    style={{ width: scale(22), height: scale(22) }}
+                    resizeMode="contain"
                   />
                 ) : (
-                  <MaterialIcon 
-                    name={reactionData[post.currentUserReaction].icon} 
-                    size={scale(22)} 
-                    color={reactionData[post.currentUserReaction].color} 
-                  />
-                )
-              ) : (
-                <Icon 
-                  name="thumbs-up-outline" 
-                  size={scale(22)} 
-                  color={Colors.white} 
-                />
-              )}
-              <Text style={styles.standardActionValue}>{post.reactions.reduce((acc, r) => acc + r.count, 0)}</Text>
-            </TouchableOpacity>
+                  <Icon name="thumbs-up-outline" size={scale(22)} color={Colors.white} />
+                )}
+                <Text style={styles.standardActionValue}>{post.reactions.reduce((acc, r) => acc + r.count, 0)}</Text>
+              </View>
+            </ReactionPicker>
             
             <TouchableOpacity style={styles.standardActionItem} onPress={() => setCommentModalVisible(true)}>
               <Icon name="chatbubble-outline" size={scale(22)} color={Colors.white} />
               <Text style={styles.standardActionValue}>{post.commentsCount}</Text>
             </TouchableOpacity>
             
-            <TouchableOpacity style={styles.standardActionItem}>
+            <TouchableOpacity style={styles.standardActionItem} onPress={() => setShowShareModal(true)}>
               <Icon name="share-social-outline" size={scale(22)} color={Colors.white} />
-              <Text style={styles.standardActionValue}>0</Text>
+              <Text style={styles.standardActionValue}>{post.sharesCount || 0}</Text>
             </TouchableOpacity>
           </View>
 
           <View style={styles.standardReactionsRight}>
-             {post.reactions.slice(0, 3).map((reaction, index) => (
-                <View 
-                  key={reaction.type} 
-                  style={[
-                    styles.standardMiniReaction, 
-                    { 
-                      backgroundColor: reaction.type === 'like' ? '#1877F2' : (reaction.type === 'love' ? '#F3425E' : '#FAD64D'),
-                      marginLeft: index > 0 ? scale(-4) : 0,
-                      zIndex: 10 - index
-                    }
-                  ]}
-                >
-                  <Icon 
-                    name={reaction.type === 'like' ? 'thumbs-up' : (reaction.type === 'love' ? 'heart' : 'happy')} 
-                    size={scale(10)} 
-                    color={Colors.white} 
-                  />
-                </View>
-             ))}
+             {post.reactions.slice(0, 3).map((reaction, index) => {
+                const iconData = reactionData[reaction.type];
+                if (!iconData) return null;
+                return (
+                  <View 
+                    key={reaction.type} 
+                    style={[
+                      styles.standardMiniReaction, 
+                      { 
+                        marginLeft: index > 0 ? scale(-4) : 0,
+                        zIndex: 10 - index
+                      }
+                    ]}
+                  >
+                    <Image source={iconData.icon} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+                  </View>
+                );
+             })}
           </View>
         </View>
       </View>
@@ -455,7 +419,7 @@ export const MediaViewerScreen: React.FC<MediaViewerScreenProps> = ({ route, nav
     <View style={styles.root}>
       {isVideo ? renderVideoLayout() : renderImageLayout()}
       
-      <CommentModal 
+      <CommentModal
         isVisible={isCommentModalVisible}
         onClose={() => setCommentModalVisible(false)}
         postReactions={post.reactionSummary}
@@ -464,11 +428,11 @@ export const MediaViewerScreen: React.FC<MediaViewerScreenProps> = ({ route, nav
         postId={post.id}
       />
 
-      <ReactionPicker 
-        isVisible={showReactionPicker}
-        anchorY={anchorY}
-        onSelect={handleSelectReaction}
-        onClose={() => setShowReactionPicker(false)}
+
+      <ShareModal 
+        isVisible={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        post={post}
       />
     </View>
   );
@@ -740,10 +704,5 @@ const styles = StyleSheet.create({
   standardMiniReaction: {
     width: scale(18),
     height: scale(18),
-    borderRadius: scale(9),
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#000',
   },
 });

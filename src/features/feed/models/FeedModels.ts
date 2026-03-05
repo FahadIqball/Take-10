@@ -1,7 +1,7 @@
 export interface User {
   id: string;
   name: string;
-  avatar: string;
+  avatar?: string | null;
   isOnline?: boolean;
 }
 
@@ -9,7 +9,7 @@ export interface Story {
   id: string;
   userId: string;
   userName: string;
-  userAvatar: string;
+  userAvatar?: string | null;
   imageUrl: string;
   isSeen?: boolean;
 }
@@ -25,7 +25,7 @@ export interface Comment {
   id: string;
   userId: string;
   userName: string;
-  userAvatar: string;
+  userAvatar?: string | null;
   text: string;
   timestamp: string;
   likes: number;
@@ -37,7 +37,7 @@ export interface FeedPost {
   id: string;
   userId: string;
   userName: string;
-  userAvatar: string;
+  userAvatar?: string | null;
   timestamp: string;
   content: string;
   media?: {
@@ -47,9 +47,12 @@ export interface FeedPost {
   reactions: PostReaction[];
   reactionSummary: string; // e.g., "Liked by Scott Humble and 155 others"
   commentsCount: number;
+  sharesCount: number;
   latestComments: Comment[];
   privacy: 'public' | 'friends' | 'private';
   location?: string;
   taggedUsers?: string[];
   currentUserReaction?: ReactionType | null;
+  sharedPostId?: string;
+  sharedPost?: FeedPost;
 }

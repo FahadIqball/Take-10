@@ -4,6 +4,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
 import { Story } from '../models/FeedModels';
+import { Avatar } from '../../../shared/components/Avatar';
 
 interface StoryCardProps {
   story: Story;
@@ -29,7 +30,7 @@ export const StoryCard: React.FC<StoryCardProps> = ({ story, isCreate }) => {
     <TouchableOpacity style={styles.container}>
       <Image source={{ uri: story.imageUrl }} style={styles.storyImage} />
       <View style={styles.avatarOverlay}>
-        <Image source={{ uri: story.userAvatar }} style={styles.avatar} />
+        <Avatar uri={story.userAvatar} size={32} />
       </View>
       <Text style={styles.userName} numberOfLines={2}>
         {story.userName}

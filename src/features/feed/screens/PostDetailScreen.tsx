@@ -9,8 +9,11 @@ import {
   KeyboardAvoidingView,
   Platform,
   StatusBar,
+  Alert,
+  ActivityIndicator,
 } from 'react-native';
 import Video from 'react-native-video';
+import database from '@react-native-firebase/database';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Colors } from '../../../shared/theme/colors';
@@ -20,13 +23,17 @@ import { PostHeader } from '../components/PostHeader';
 import { PostStats } from '../components/PostStats';
 import { PostActions } from '../components/PostActions';
 import { CommentInput } from '../components/CommentInput';
+import { SharedPostEmbed } from '../components/SharedPostEmbed';
 import { feedService } from '../../../shared/services/FeedService';
 import { authService } from '../../../shared/services/AuthService';
+import { Avatar } from '../../../shared/components/Avatar';
+import { Images } from '../../../assets/images';
 
 interface PostDetailScreenProps {
   route: {
     params: {
-      post: FeedPostModel;
+      post?: FeedPostModel;
+      postId?: string;
     };
   };
   navigation: any;
@@ -35,7 +42,7 @@ interface PostDetailScreenProps {
 const CommentItem: React.FC<{ comment: Comment; isReply?: boolean }> = ({ comment, isReply }) => (
   <View style={[styles.commentContainer, isReply && styles.replyContainer]}>
     <View style={styles.commentHeader}>
-      <Image source={{ uri: comment.userAvatar }} style={isReply ? styles.replyAvatar : styles.commentAvatar} />
+      <Avatar uri={comment.userAvatar} size={isReply ? 32 : 40} />
       <View style={styles.commentContent}>
         <View style={styles.bubble}>
           <Text style={styles.commentUserName}>{comment.userName}</Text>
@@ -48,8 +55,8 @@ const CommentItem: React.FC<{ comment: Comment; isReply?: boolean }> = ({ commen
           {comment.likes > 0 && (
             <View style={styles.likesCount}>
               <Text style={styles.likesText}>{comment.likes}</Text>
-              <View style={[styles.miniReaction, { backgroundColor: Colors.facebook }]}>
-                <Icon name="thumbs-up" size={scale(8)} color={Colors.white} />
+              <View style={styles.miniReaction}>
+                <Image source={Images.reacts.like} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
               </View>
             </View>
           )}
@@ -66,22 +73,118 @@ const CommentItem: React.FC<{ comment: Comment; isReply?: boolean }> = ({ commen
 );
 
 export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({ route, navigation }) => {
-  const { post } = route.params;
+  const { post: initialPost, postId } = route.params;
+  const [post, setPost] = useState<FeedPostModel | undefined>(initialPost);
+  const [loading, setLoading] = useState(!initialPost && !!postId);
   const [liveComments, setLiveComments] = useState<Comment[]>([]);
   const firebaseUser = authService.getCurrentUser();
   
   const currentUser: User | undefined = firebaseUser ? {
     id: firebaseUser.uid,
     name: firebaseUser.displayName || 'User',
-    avatar: firebaseUser.photoURL || 'https://via.placeholder.com/150'
+    avatar: firebaseUser.photoURL
   } : undefined;
 
   useEffect(() => {
-    const unsubscribe = feedService.subscribeToComments(post.id, (cms) => {
-      setLiveComments(cms);
+    const fetchPost = async () => {
+      // Fetch if we don't have the post, or if it's a partial post (missing reactions)
+      if (postId && (!post || !post.reactions)) {
+        if (!post) setLoading(true);
+        const fetchedPost = await feedService.getPostById(postId);
+        if (fetchedPost) {
+          setPost(fetchedPost);
+        } else {
+          Alert.alert('Error', 'Post not found');
+          navigation.goBack();
+        }
+        setLoading(false);
+      }
+    };
+
+    fetchPost();
+  }, [postId]);
+
+  useEffect(() => {
+    if (!post?.id) return;
+
+    const postRef = database().ref(`/posts/${post.id}`);
+    const onPostValue = postRef.on('value', async (snapshot) => {
+      const postData = snapshot.val();
+      if (!postData) return;
+
+      // Format reactions and summary
+      const reactionsObj = postData.reactions || {};
+      const reactionCounts: Record<string, number> = {};
+      Object.values(reactionsObj).forEach((type) => {
+        const rType = type as string;
+        reactionCounts[rType] = (reactionCounts[rType] || 0) + 1;
+      });
+
+      const currentUserReaction = firebaseUser ? (reactionsObj[firebaseUser.uid] as any) : null;
+      const formattedReactions = Object.entries(reactionCounts).map(([type, count]) => ({
+        type: type as any,
+        count
+      }));
+
+      const totalReactions = Object.keys(reactionsObj).length;
+      let reactionSummary = '';
+      if (totalReactions > 0) {
+        reactionSummary = totalReactions === 1 ? '1 reaction' : `${totalReactions} reactions`;
+      }
+
+      // Fetch comment count and shares count
+      const commentsSnap = await database().ref(`/post_comments/${post.id}`).once('value');
+      const commentsCount = commentsSnap.numChildren();
+      const sharesQuery = database().ref('/posts').orderByChild('sharedPostId').equalTo(post.id);
+      const sharesSnap = await sharesQuery.once('value');
+      const sharesCount = sharesSnap.numChildren();
+
+      // Fetch profile data if it's missing (only happens in very first render from partial)
+      let userName = post.userName;
+      let userAvatar = post.userAvatar;
+      if (!userName || userName === 'User') {
+          const profileSnap = await database().ref(`/public_profiles/${postData.userId}`).once('value');
+          const profile = profileSnap.val() || { displayName: 'User', photoURL: '' };
+          userName = profile.displayName;
+          userAvatar = profile.photoURL || null;
+      }
+
+      setPost(prev => prev ? ({
+        ...prev,
+        ...postData,
+        userName,
+        userAvatar,
+        reactions: formattedReactions,
+        currentUserReaction,
+        reactionSummary,
+        commentsCount,
+        sharesCount,
+      }) : undefined);
     });
-    return () => unsubscribe();
-  }, [post.id]);
+
+    return () => postRef.off('value', onPostValue);
+  }, [post?.id, firebaseUser?.uid]);
+
+  useEffect(() => {
+    if (post?.id) {
+      const unsubscribe = feedService.subscribeToComments(post.id, (cms) => {
+        setLiveComments(cms);
+      });
+      return () => unsubscribe();
+    }
+  }, [post?.id]);
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={Colors.facebook} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!post) return null;
 
   const renderHeader = () => (
     <View style={styles.postBody}>
@@ -94,6 +197,12 @@ export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({ route, navig
       />
       <View style={styles.textSection}>
         <Text style={styles.postText}>{post.content}</Text>
+        {post.sharedPost && (
+            <SharedPostEmbed 
+                post={post.sharedPost} 
+                onPress={() => navigation.push('PostDetail', { post: post.sharedPost })}
+            />
+        )}
       </View>
       {post.media && (
         <TouchableOpacity 
@@ -120,10 +229,11 @@ export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({ route, navig
         <PostStats 
           reactionSummary={post.reactionSummary} 
           commentsCount={post.commentsCount} 
+          sharesCount={post.sharesCount}
           reactions={post.reactions}
         />
       </View>
-      <PostActions postId={post.id} initialReaction={post.currentUserReaction} />
+      <PostActions postId={post.id} initialReaction={post.currentUserReaction} post={post} />
       <View style={styles.relevantBar}>
         <Text style={styles.relevantText}>Most relevant</Text>
         <Icon name="chevron-down" size={scale(16)} color={Colors.black} />
@@ -144,7 +254,7 @@ export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({ route, navig
           <TouchableOpacity style={styles.headerIcon}>
             <Icon name="search" size={scale(22)} color={Colors.black} />
           </TouchableOpacity>
-          <Image source={{ uri: currentUser?.avatar }} style={styles.headerAvatar} />
+          <Avatar uri={currentUser?.avatar} size={32} />
         </View>
       </View>
 
@@ -173,6 +283,11 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.white,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   flex: {
     flex: 1,
@@ -303,7 +418,6 @@ const styles = StyleSheet.create({
   miniReaction: {
     width: scale(14),
     height: scale(14),
-    borderRadius: scale(7),
     justifyContent: 'center',
     alignItems: 'center',
   },

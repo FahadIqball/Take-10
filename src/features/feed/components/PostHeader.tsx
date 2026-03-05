@@ -1,12 +1,13 @@
 import React from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
+import { Avatar } from '../../../shared/components/Avatar';
 
 interface PostHeaderProps {
   userName: string;
-  userAvatar: string;
+  userAvatar?: string | null;
   timestamp: string;
   location?: string;
   taggedUsers?: string[];
@@ -22,7 +23,7 @@ export const PostHeader: React.FC<PostHeaderProps> = ({
   return (
     <View style={styles.container}>
       <View style={styles.leftSection}>
-        <Image source={{ uri: userAvatar }} style={styles.avatar} />
+        <Avatar uri={userAvatar} size={40} />
         <View style={styles.info}>
           <Text style={styles.userName}>
             {userName}

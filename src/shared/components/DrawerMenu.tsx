@@ -6,20 +6,36 @@ import { Colors } from '../theme/colors';
 import { Images } from '../../assets/images';
 import { authService } from '../services/AuthService';
 import { chatService } from '../services/ChatService';
+import { Avatar } from './Avatar';
+import database from '@react-native-firebase/database';
 
 export const DrawerMenu: React.FC<DrawerContentComponentProps> = ({ navigation }) => {
     const currentUser = authService.getCurrentUser();
-    const userName = currentUser?.displayName || 'User';
+    const [userProfile, setUserProfile] = React.useState<any>(null);
     const [unreadCount, setUnreadCount] = React.useState(0);
 
     React.useEffect(() => {
         if (!currentUser) return;
-        const unsubscribe = chatService.subscribeToUserConversations(currentUser.uid, (conversations) => {
+
+        // Sub to self profile for up-to-date avatar/name
+        const profileRef = database().ref(`/public_profiles/${currentUser.uid}`);
+        const unsubProfile = profileRef.on('value', (snap) => {
+            setUserProfile(snap.val());
+        });
+
+        const unsubConversations = chatService.subscribeToUserConversations(currentUser.uid, (conversations) => {
             const totalUnread = conversations.reduce((sum, chat) => sum + (chat.unreadCount || 0), 0);
             setUnreadCount(totalUnread);
         });
-        return unsubscribe;
+        
+        return () => {
+            profileRef.off('value', unsubProfile);
+            unsubConversations();
+        };
     }, [currentUser]);
+
+    const userName = userProfile?.displayName || currentUser?.displayName || 'User';
+    const userAvatar = userProfile?.photoURL || currentUser?.photoURL;
 
     const menuItems = [
         { label: 'Home', route: 'Dashboard', badge: 0 },
@@ -48,6 +64,7 @@ export const DrawerMenu: React.FC<DrawerContentComponentProps> = ({ navigation }
     return (
         <View style={styles.container}>
             <View style={styles.header}>
+                <Avatar uri={userAvatar} size={60} style={{ marginBottom: verticalScale(15) }} />
                 <Text style={styles.greetingTitle}>Hello,</Text>
                 <Text style={styles.greetingName}>{userName}</Text>
             </View>

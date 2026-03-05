@@ -429,6 +429,7 @@ export const DirectChatScreen = ({ route, navigation }: any) => {
                         messageType={item.type || 'text'}
                         fileName={item.type === 'file' ? item.text : undefined}
                         rawTimestamp={item.timestamp}
+                        sharedPostData={item.sharedPostData}
                     />
                 )}
                 contentContainerStyle={styles.listContent}

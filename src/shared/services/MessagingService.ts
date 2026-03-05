@@ -202,7 +202,7 @@ class MessagingService {
     }
   }
 
-  handleNotificationNavigation(remoteMessage: any, retryCount = 0) {
+  async handleNotificationNavigation(remoteMessage: any, retryCount = 0) {
     console.log(`Handling notification navigation for:`, remoteMessage, `(Retry: ${retryCount})`);
     const data = remoteMessage?.data;
     if (!data) {
@@ -265,6 +265,24 @@ class MessagingService {
             groupId: data.groupId,
             groupName: data.groupName || 'Group Chat'
           });
+        } else if (['react', 'comment', 'share', 'tag', 'post'].includes(data.type)) {
+          console.log('Social notification navigation for:', data.type, 'Target:', data.targetId);
+          if (data.targetId) {
+             // For posts, we navigate to PostDetail or MediaViewer
+             const { feedService } = require('./FeedService');
+             const post = await feedService.getPostById(data.targetId);
+             if (post) {
+                navigationRef.navigate('PostDetail', { post });
+             } else {
+                // Fallback to generic notifications screen if post not found
+                navigationRef.navigate('Notifications');
+             }
+          } else {
+             navigationRef.navigate('Notifications');
+          }
+        } else if (data.type === 'friend_request') {
+          console.log('Navigating to Friends for request');
+          navigationRef.navigate('Friends');
         }
     } catch (e) {
         console.error('Navigation error during jump:', e);

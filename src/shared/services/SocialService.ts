@@ -1,5 +1,6 @@
 import database from '@react-native-firebase/database';
 import { authService } from './AuthService';
+import { notificationService } from './NotificationService';
 
 export type FriendRequestStatus = 'pending' | 'accepted' | 'rejected';
 
@@ -31,6 +32,18 @@ class SocialService {
       status: 'pending',
       senderName: currentUser.displayName || 'Unknown User'
     });
+
+    // Notify receiver
+    await notificationService.sendNotification({
+      receiverId: targetUserId,
+      notif: {
+        type: 'friend_request',
+        actorId: currentUser.uid,
+        actorName: currentUser.displayName || 'Someone',
+        actorAvatar: currentUser.photoURL,
+        content: 'sent you a friend request.',
+      }
+    });
   }
 
   async acceptFriendRequest(senderId: string) {
@@ -48,6 +61,18 @@ class SocialService {
     updates[`/users/${currentUser.uid}/friendRequests/${senderId}`] = null;
 
     await database().ref().update(updates);
+
+    // Notify the sender that we accepted
+    await notificationService.sendNotification({
+      receiverId: senderId,
+      notif: {
+        type: 'friend_request', // Or 'accept' if we want a separate type, but 'friend_request' with different content is fine
+        actorId: currentUser.uid,
+        actorName: currentUser.displayName || 'Someone',
+        actorAvatar: currentUser.photoURL,
+        content: 'accepted your friend request.',
+      }
+    });
   }
 
   async rejectFriendRequest(senderId: string) {
@@ -176,7 +201,8 @@ class SocialService {
         return {
           uid,
           displayName: profile.displayName || 'User',
-          email: profile.email || ''
+          email: profile.email || '',
+          photoURL: profile.photoURL || profile.avatar || ''
         };
       }));
       

@@ -22,6 +22,7 @@ import { scale, verticalScale } from '../../../shared/utils/scaling';
 import { feedService } from '../../../shared/services/FeedService';
 import { mediaService, PickedFile } from '../../../shared/services/MediaService';
 import { authService } from '../../../shared/services/AuthService';
+import { Avatar } from '../../../shared/components/Avatar';
 
 interface CreatePostScreenProps {
   navigation: any;
@@ -97,10 +98,7 @@ export const CreatePostScreen: React.FC<CreatePostScreenProps> = ({ navigation }
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         {/* User Profile Info */}
         <View style={styles.userInfo}>
-          <Image 
-            source={{ uri: user?.photoURL || 'https://via.placeholder.com/150' }} 
-            style={styles.avatar} 
-          />
+          <Avatar uri={user?.photoURL} size={60} />
           <Text style={styles.userName}>{user?.displayName || 'User'}</Text>
         </View>
 

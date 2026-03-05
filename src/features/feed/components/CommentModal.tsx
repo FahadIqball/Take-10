@@ -6,12 +6,12 @@ import {
   Modal,
   TouchableOpacity,
   FlatList,
-  Image,
   TextInput,
   KeyboardAvoidingView,
   Platform,
   TouchableWithoutFeedback,
   Keyboard,
+  Image,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -21,15 +21,17 @@ import { scale, verticalScale } from '../../../shared/utils/scaling';
 import { Comment, User, ReactionType } from '../models/FeedModels';
 import { CommentInput } from './CommentInput';
 import { feedService } from '../../../shared/services/FeedService';
+import { Avatar } from '../../../shared/components/Avatar';
+import { Images } from '../../../assets/images';
 
-const reactionIconMap: Record<string, { icon: string; color: string; lib: 'ionic' | 'material' }> = {
-  like: { icon: 'thumbs-up', color: '#1877F2', lib: 'ionic' },
-  love: { icon: 'heart', color: '#F3425E', lib: 'ionic' },
-  care: { icon: 'heart', color: '#FAD64D', lib: 'ionic' },
-  haha: { icon: 'emoticon-happy', color: '#FAD64D', lib: 'material' },
-  wow: { icon: 'emoticon-neutral', color: '#FAD64D', lib: 'material' },
-  sad: { icon: 'emoticon-sad', color: '#FAD64D', lib: 'material' },
-  angry: { icon: 'emoticon-angry', color: '#E9710F', lib: 'material' },
+const reactionIconMap: Record<string, { icon: any }> = {
+  like: { icon: Images.reacts.like },
+  love: { icon: Images.reacts.love },
+  care: { icon: Images.reacts.care },
+  haha: { icon: Images.reacts.haha },
+  wow: { icon: Images.reacts.wow },
+  sad: { icon: Images.reacts.sad },
+  angry: { icon: Images.reacts.angry },
 };
 
 interface CommentItemProps {
@@ -41,7 +43,7 @@ const CommentItem: React.FC<CommentItemProps> = ({ comment, isReply }) => {
   return (
     <View style={[styles.commentContainer, isReply && styles.replyContainer]}>
       <View style={styles.commentHeader}>
-        <Image source={{ uri: comment.userAvatar }} style={isReply ? styles.replyAvatar : styles.commentAvatar} />
+        <Avatar uri={comment.userAvatar} size={isReply ? 32 : 40} />
         <View style={styles.commentContent}>
           <View style={styles.bubble}>
             {comment.hasBadge && (
@@ -61,11 +63,11 @@ const CommentItem: React.FC<CommentItemProps> = ({ comment, isReply }) => {
             {comment.likes > 0 && (
               <View style={styles.likesCount}>
                 <Text style={styles.likesText}>{comment.likes}</Text>
-                <View style={[styles.miniReaction, { backgroundColor: Colors.facebook }]}>
-                  <Icon name="thumbs-up" size={scale(8)} color={Colors.white} />
+                <View style={styles.miniReaction}>
+                  <Image source={Images.reacts.like} style={styles.miniReactionImage} resizeMode="contain" />
                 </View>
-                <View style={[styles.miniReaction, { backgroundColor: '#F3425E', marginLeft: scale(-2) }]}>
-                  <Icon name="heart" size={scale(8)} color={Colors.white} />
+                <View style={[styles.miniReaction, { marginLeft: scale(-2) }]}>
+                  <Image source={Images.reacts.love} style={styles.miniReactionImage} resizeMode="contain" />
                 </View>
               </View>
             )}
@@ -103,6 +105,7 @@ export const CommentModal: React.FC<CommentModalProps> = ({
   const [liveComments, setLiveComments] = useState<Comment[]>([]);
   const [liveReactionSummary, setLiveReactionSummary] = useState(postReactions);
   const [liveReactionTypes, setLiveReactionTypes] = useState<ReactionType[]>([]);
+  const [liveSharesCount, setLiveSharesCount] = useState(0);
 
   useEffect(() => {
     if (isVisible && postId) {
@@ -111,9 +114,11 @@ export const CommentModal: React.FC<CommentModalProps> = ({
         setLiveComments(cms);
       });
 
-      // Sync post reactions
+      // Sync post reactions & shares
       const postRef = database().ref(`/posts/${postId}`);
-      const onPostValue = postRef.on('value', (snapshot) => {
+      const sharesQuery = database().ref('/posts').orderByChild('sharedPostId').equalTo(postId);
+
+      const onPostValue = postRef.on('value', async (snapshot) => {
         const postData = snapshot.val();
         if (postData) {
           const reactionsObj = postData.reactions || {};
@@ -132,6 +137,10 @@ export const CommentModal: React.FC<CommentModalProps> = ({
           setLiveReactionTypes([]);
           setLiveReactionSummary('0');
         }
+
+        // Fetch shares count real-time
+        const sharesSnap = await sharesQuery.once('value');
+        setLiveSharesCount(sharesSnap.numChildren());
       });
 
       return () => {
@@ -172,14 +181,10 @@ export const CommentModal: React.FC<CommentModalProps> = ({
                       key={type} 
                       style={[
                         styles.reactionIcon, 
-                        { backgroundColor: data.color, zIndex: 10 - index }
+                        { zIndex: 10 - index }
                       ]}
                     >
-                      {data.lib === 'ionic' ? (
-                        <Icon name={data.icon} size={scale(10)} color={Colors.white} />
-                      ) : (
-                        <MaterialIcon name={data.icon} size={scale(10)} color={Colors.white} />
-                      )}
+                      <Image source={data.icon} style={styles.headerReactionImage} resizeMode="contain" />
                     </View>
                   );
                 })}
@@ -188,7 +193,7 @@ export const CommentModal: React.FC<CommentModalProps> = ({
                 </Text>
               </View>
             </View>
-            <Text style={styles.shareCount}>0 shares</Text>
+            <Text style={styles.shareCount}>{liveSharesCount} {liveSharesCount === 1 ? 'share' : 'shares'}</Text>
           </View>
 
           <TouchableOpacity style={styles.relevantSelector}>
@@ -262,9 +267,11 @@ const styles = StyleSheet.create({
     borderRadius: scale(9),
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1.5,
-    borderColor: Colors.white,
     marginLeft: scale(-4),
+  },
+  headerReactionImage: {
+    width: '100%',
+    height: '100%',
   },
   reactionTotal: {
     fontSize: scale(14),
@@ -378,11 +385,12 @@ const styles = StyleSheet.create({
   miniReaction: {
     width: scale(14),
     height: scale(14),
-    borderRadius: scale(7),
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: Colors.white,
+  },
+  miniReactionImage: {
+    width: '100%',
+    height: '100%',
   },
   replyContainer: {
     marginLeft: 0,

@@ -4,6 +4,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
 import { Comment, User } from '../models/FeedModels';
+import { Avatar } from '../../../shared/components/Avatar';
 
 interface PostCommentPreviewProps {
   comments: Comment[];
@@ -15,7 +16,7 @@ export const PostCommentPreview: React.FC<PostCommentPreviewProps> = ({ comments
     <View style={styles.container}>
       {comments.map((comment) => (
         <View key={comment.id} style={styles.commentItem}>
-          <Image source={{ uri: comment.userAvatar }} style={styles.commentAvatar} />
+          <Avatar uri={comment.userAvatar} size={32} />
           <View style={styles.commentBubbleContainer}>
             <View style={styles.commentBubble}>
               <Text style={styles.commentUserName}>{comment.userName}</Text>
@@ -31,7 +32,7 @@ export const PostCommentPreview: React.FC<PostCommentPreviewProps> = ({ comments
       ))}
 
       <View style={styles.inputContainer}>
-        <Image source={{ uri: currentUser.avatar }} style={styles.inputAvatar} />
+        <Avatar uri={currentUser.avatar} size={32} />
         <View style={styles.inputBox}>
           <Text style={styles.inputText}>Write a comment...</Text>
           <View style={styles.inputIcons}>

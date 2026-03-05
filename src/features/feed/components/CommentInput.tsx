@@ -5,7 +5,6 @@ import {
   StyleSheet,
   TextInput,
   TouchableOpacity,
-  Image,
   Keyboard,
   Platform,
   ActivityIndicator,
@@ -16,6 +15,7 @@ import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
 import { User } from '../models/FeedModels';
 import { feedService } from '../../../shared/services/FeedService';
+import { Avatar } from '../../../shared/components/Avatar';
 
 interface CommentInputProps {
   currentUser: User;
@@ -69,7 +69,7 @@ export const CommentInput: React.FC<CommentInputProps> = ({
     <View style={[styles.inputContainer, showToolbar && styles.inputFocused]}>
       <View style={styles.inputInnerRow}>
         {!showToolbar && (
-            <Image source={{ uri: currentUser.avatar }} style={styles.inputAvatar} />
+            <Avatar uri={currentUser.avatar} size={32} style={{ marginRight: scale(8) }} />
         )}
         <View style={[styles.inputBox, showToolbar && styles.inputBoxFocused]}>
           <TextInput

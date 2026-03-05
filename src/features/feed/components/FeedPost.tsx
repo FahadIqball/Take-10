@@ -8,6 +8,7 @@ import { PostHeader } from './PostHeader';
 import { PostStats } from './PostStats';
 import { PostActions } from './PostActions';
 import { CommentModal } from './CommentModal';
+import { SharedPostEmbed } from './SharedPostEmbed';
 import { authService } from '../../../shared/services/AuthService';
 import { useNavigation } from '@react-navigation/native';
 
@@ -23,7 +24,7 @@ export const FeedPost: React.FC<FeedPostProps> = ({ post }) => {
   const currentUser: User | undefined = firebaseUser ? {
     id: firebaseUser.uid,
     name: firebaseUser.displayName || 'User',
-    avatar: firebaseUser.photoURL || 'https://via.placeholder.com/150'
+    avatar: firebaseUser.photoURL
   } : undefined;
 
   return (
@@ -43,6 +44,12 @@ export const FeedPost: React.FC<FeedPostProps> = ({ post }) => {
           
           <View style={styles.contentSection}>
             <Text style={styles.contentText}>{post.content}</Text>
+            {post.sharedPost && (
+              <SharedPostEmbed 
+                post={post.sharedPost} 
+                onPress={() => navigation.navigate('PostDetail', { post: post.sharedPost })}
+              />
+            )}
           </View>
         </TouchableOpacity>
         
@@ -82,6 +89,7 @@ export const FeedPost: React.FC<FeedPostProps> = ({ post }) => {
       <PostStats 
         reactionSummary={post.reactionSummary}
         commentsCount={post.commentsCount}
+        sharesCount={post.sharesCount}
         reactions={post.reactions}
       />
       
@@ -89,6 +97,7 @@ export const FeedPost: React.FC<FeedPostProps> = ({ post }) => {
         postId={post.id}
         initialReaction={post.currentUserReaction}
         onCommentPress={() => setCommentModalVisible(true)} 
+        post={post}
       />
 
       <CommentModal 
@@ -107,6 +116,8 @@ const styles = StyleSheet.create({
   container: {
     backgroundColor: Colors.white,
     marginBottom: verticalScale(8),
+    overflow: 'visible',
+    zIndex: 1,
   },
   contentSection: {
     paddingHorizontal: scale(15),

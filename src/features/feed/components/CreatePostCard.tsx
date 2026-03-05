@@ -1,23 +1,23 @@
 import React from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, TextInput } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
 import { authService } from '../../../shared/services/AuthService';
 import { useNavigation } from '@react-navigation/native';
+import { Avatar } from '../../../shared/components/Avatar';
 
 export const CreatePostCard: React.FC = () => {
   const navigation = useNavigation<any>();
   const user = authService.getCurrentUser();
 
-  const userAvatar = user?.photoURL || 'https://via.placeholder.com/150';
   const userName = user?.displayName || 'User';
 
   return (
     <View style={styles.container}>
       <View style={styles.inputRow}>
         <TouchableOpacity onPress={() => navigation.navigate('CreatePost')}>
-          <Image source={{ uri: userAvatar }} style={styles.avatar} />
+          <Avatar uri={user?.photoURL} size={40} />
         </TouchableOpacity>
         <TouchableOpacity 
           style={styles.inputBox}

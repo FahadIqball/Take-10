@@ -14,10 +14,12 @@ import {
 import Video from 'react-native-video';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useSound } from 'react-native-nitro-sound';
+import { useNavigation } from '@react-navigation/native';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
 import { Colors } from '../../../shared/theme/colors';
 import { mediaService } from '../../../shared/services/MediaService';
 import { socialService } from '../../../shared/services/SocialService';
+import { SharedPostEmbed } from '../../feed/components/SharedPostEmbed';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -30,9 +32,10 @@ interface ChatBubbleProps {
   onLongPress?: () => void;
   // Media support
   imageUrl?: string; // We'll use this for all media URLs for compatibility
-  messageType?: 'text' | 'image' | 'video' | 'file' | 'voice';
+  messageType?: 'text' | 'image' | 'video' | 'file' | 'voice' | 'post';
   fileName?: string;
   rawTimestamp?: number;
+  sharedPostData?: any;
 }
 
 export const ChatBubble: React.FC<ChatBubbleProps> = ({
@@ -46,7 +49,9 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({
   messageType = 'text',
   fileName,
   rawTimestamp,
+  sharedPostData,
 }) => {
+  const navigation = useNavigation<any>();
   const [loading, setLoading] = useState(false);
   const [fullScreenVisible, setFullScreenVisible] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -145,7 +150,8 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({
   const isVideo = messageType === 'video' && imageUrl;
   const isFile = messageType === 'file' && imageUrl;
   const isVoice = messageType === 'voice' && imageUrl;
-  const isMedia = isImage || isVideo || isFile || isVoice;
+  const isPost = messageType === 'post';
+  const isMedia = isImage || isVideo || isFile || isVoice || isPost;
 
   return (
     <>
@@ -304,7 +310,14 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({
             </View>
           )}
 
-          {message && (!isMedia || messageType === 'image' || messageType === 'video') ? (
+          {messageType === 'post' && sharedPostData && (
+            <SharedPostEmbed 
+                post={sharedPostData} 
+                onPress={() => navigation.navigate('PostDetail', { post: sharedPostData })}
+            />
+          )}
+
+          {message && (messageType === 'text' || messageType === 'image' || messageType === 'video') ? (
             <Text style={[
               styles.messageText, 
               isUser ? styles.userText : styles.supportText,

@@ -12,23 +12,34 @@ class AuthService {
         });
     }
 
+    async setupPresence(uid: string) {
+        const statusRef = database().ref(`/users/${uid}/presence/status`);
+        const lastSeenRef = database().ref(`/users/${uid}/presence/lastSeen`);
+
+        database().ref('.info/connected').on('value', async (snapshot) => {
+            if (snapshot.val() === false) return;
+
+            // When user disconnects, set status to offline
+            await statusRef.onDisconnect().set('offline');
+            await lastSeenRef.onDisconnect().set(database.ServerValue.TIMESTAMP);
+
+            // When user is connected, set status to online
+            await statusRef.set('online');
+            await lastSeenRef.set(database.ServerValue.TIMESTAMP);
+        });
+    }
+
     async signInWithGoogle() {
         try {
-            // Check if your device supports Google Play
             await GoogleSignin.hasPlayServices();
-            // Get the users ID token
             const response = await GoogleSignin.signIn();
             const idToken = response.data?.idToken;
 
             if (!idToken) throw new Error('No ID Token found');
-            // Create a Google credential with the token
             const googleCredential = auth.GoogleAuthProvider.credential(idToken);
-            // Sign-in the user with the credential
             const userCredential = await auth().signInWithCredential(googleCredential);
 
-            // After sign in, ensure the user exists in the database with a default role
             await this.ensureUserInDatabase(userCredential.user);
-
             return userCredential.user;
         } catch (error) {
             console.error('Google Sign-In Error:', error);
@@ -49,7 +60,6 @@ class AuthService {
     async signUpWithEmail(email: string, password: string, displayName?: string) {
         try {
             const userCredential = await auth().createUserWithEmailAndPassword(email, password);
-            // After sign up, ensure the user exists in the database with a default role
             await this.ensureUserInDatabase(userCredential.user, displayName);
             return userCredential.user;
         } catch (error) {
@@ -82,7 +92,6 @@ class AuthService {
             };
             await database().ref().update(updates);
         } else {
-            // Ensure public profile is synced even if user exists
             await database().ref(`/public_profiles/${user.uid}`).update({
                 displayName: profileData.displayName,
                 email: profileData.email,
@@ -91,47 +100,30 @@ class AuthService {
         }
     }
 
-    /**
-     * One-time migration tool to populate public_profiles
-     */
     async syncExistingUsers() {
         const user = this.getCurrentUser();
-        if (!user) {
-            console.log('[Sync] No user logged in');
-            return;
-        }
-        console.log('[Sync] Starting migration for user:', user.uid);
+        if (!user) return;
 
         try {
             const snapshot = await database().ref('/users').once('value');
             const users = snapshot.val() || {};
-            console.log(`[Sync] Found ${Object.keys(users).length} users to sync`);
-            
             const updates: any = {};
             Object.entries(users).forEach(([uid, data]: [string, any]) => {
                 let name = data.displayName || data.name || data.fullName;
                 if (!name || name === 'User') {
                     name = data.email ? data.email.split('@')[0] : 'User';
                 }
-                
                 updates[`/public_profiles/${uid}`] = {
                     displayName: name,
                     email: data.email || '',
                     photoURL: data.photoURL || '',
                 };
             });
-
             if (Object.keys(updates).length > 0) {
                 await database().ref().update(updates);
-                console.log('[Sync] Public profiles updated successfully');
-            } else {
-                console.log('[Sync] No updates needed');
             }
         } catch (error: any) {
             console.error('[Sync] Migration Error:', error.message);
-            if (error.message.includes('permission_denied')) {
-                console.error('[Sync] Rule Violation: Ensure you are marked as admin in /users/UID/role and rules allow admin read.');
-            }
         }
     }
 
@@ -146,7 +138,6 @@ class AuthService {
             await messagingService.removeTokenFromDatabase();
             await GoogleSignin.signOut();
         } catch (e) {
-            // Ignore error if not signed with Google
         }
         await auth().signOut();
     }
@@ -163,6 +154,7 @@ class AuthService {
                 if (token) {
                     await messagingService.saveTokenToDatabase(token);
                 }
+                this.setupPresence(user.uid);
             }
             callback(user);
         });

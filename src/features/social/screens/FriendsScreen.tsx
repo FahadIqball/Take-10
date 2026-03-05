@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { StyleSheet, View, FlatList, TextInput, TouchableOpacity } from 'react-native';
+import { StyleSheet, View, FlatList, TextInput, TouchableOpacity, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Typography, PageTitle } from '../../../shared/components/Typography';
+import { Typography } from '../../../shared/components/Typography';
 import { Colors } from '../../../shared/theme/colors';
 import { GlobalHeader } from '../../../shared/components/GlobalHeader';
 import { UserListItem } from '../../../shared/components/UserListItem';
 import { socialService } from '../../../shared/services/SocialService';
 import { PrimaryButton } from '../../../shared/components/PrimaryButton';
 import { BackButton } from '../../../shared/components/BackButton';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import Icon from 'react-native-vector-icons/Ionicons';
+import MIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
 
 export const FriendsScreen = ({ navigation }: any) => {
@@ -56,13 +57,14 @@ export const FriendsScreen = ({ navigation }: any) => {
     <UserListItem 
         displayName={item.displayName} 
         email={item.email}
+        photoURL={item.photoURL}
         onPress={() => navigation.navigate('DirectChat', {
             otherUserId: item.uid,
             otherUserName: item.displayName
         })}
         rightElement={
             <TouchableOpacity onPress={() => socialService.removeFriend(item.uid)}>
-                <Icon name="account-minus" size={24} color={Colors.error} />
+                <MIcon name="account-minus" size={24} color={Colors.error} />
             </TouchableOpacity>
         }
     />
@@ -72,13 +74,14 @@ export const FriendsScreen = ({ navigation }: any) => {
     <UserListItem 
         displayName={item.senderName} 
         email="Pending Request"
+        photoURL={item.senderPhoto}
         rightElement={
             <View style={styles.requestActions}>
                 <TouchableOpacity style={styles.actionBtn} onPress={() => socialService.acceptFriendRequest(item.uid)}>
-                    <Icon name="check" size={24} color={Colors.success} />
+                    <MIcon name="check" size={24} color={Colors.success} />
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.actionBtn} onPress={() => socialService.rejectFriendRequest(item.uid)}>
-                    <Icon name="close" size={24} color={Colors.error} />
+                    <MIcon name="close" size={24} color={Colors.error} />
                 </TouchableOpacity>
             </View>
         }
@@ -109,6 +112,7 @@ export const FriendsScreen = ({ navigation }: any) => {
     <UserListItem 
         displayName={item.displayName} 
         email={item.email}
+        photoURL={item.photoURL}
         rightElement={
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 {/* Direct Message Toggle */}
@@ -119,21 +123,21 @@ export const FriendsScreen = ({ navigation }: any) => {
                     })}
                     style={{ marginRight: scale(15) }}
                 >
-                    <Icon name="message-text-outline" size={24} color={Colors.darkPurple} />
+                    <MIcon name="message-text-outline" size={24} color={Colors.darkPurple} />
                 </TouchableOpacity>
 
                 {item.status === 'friends' ? (
-                    <Icon name="account-check" size={24} color={Colors.success} />
+                    <MIcon name="account-check" size={24} color={Colors.success} />
                 ) : item.status === 'pending' ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                         <Typography variant="body2" color={Colors.gray} style={{ marginRight: 5 }}>Sent</Typography>
                         <TouchableOpacity onPress={() => handleCancelRequest(item.uid)}>
-                            <Icon name="account-remove" size={24} color={Colors.error} />
+                            <MIcon name="account-remove" size={24} color={Colors.error} />
                         </TouchableOpacity>
                     </View>
                 ) : (
                     <TouchableOpacity onPress={() => handleAddFriend(item.uid)}>
-                        <Icon name="account-plus" size={24} color={Colors.primary} />
+                        <MIcon name="account-plus" size={24} color={Colors.primary} />
                     </TouchableOpacity>
                 )}
             </View>
@@ -144,8 +148,10 @@ export const FriendsScreen = ({ navigation }: any) => {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.headerWrapper}>
-        <BackButton />
-        <PageTitle style={styles.titleStyle}>Friends</PageTitle>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <Icon name="chevron-back" size={scale(28)} color="#000" />
+        </TouchableOpacity>
+        <Text style={styles.titleStyle}>Friends</Text>
       </View>
       
       <View style={styles.tabs}>
@@ -211,66 +217,76 @@ export const FriendsScreen = ({ navigation }: any) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: '#fff',
   },
   headerWrapper: {
-    paddingTop: verticalScale(40),
+    flexDirection: 'row',
     alignItems: 'center',
-    position: 'relative',
+    paddingHorizontal: scale(16),
+    paddingTop: verticalScale(10),
+    paddingBottom: verticalScale(10),
   },
   titleStyle: {
-    marginBottom: verticalScale(20),
+    fontSize: scale(24),
+    fontWeight: 'bold',
+    marginLeft: scale(15),
+    marginBottom: 0,
   },
   tabs: {
     flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.surface,
-    paddingHorizontal: 10,
+    paddingHorizontal: scale(10),
+    backgroundColor: '#fff',
   },
   tab: {
-    flex: 1,
-    paddingVertical: 15,
-    alignItems: 'center',
+    paddingHorizontal: scale(12),
+    paddingVertical: verticalScale(8),
+    backgroundColor: '#F0F2F5',
+    borderRadius: scale(20),
+    marginHorizontal: scale(5),
+    marginBottom: verticalScale(10),
   },
   activeTab: {
-    borderBottomWidth: 2,
-    borderBottomColor: Colors.primary,
+    backgroundColor: '#E7F3FF',
   },
   content: {
     flex: 1,
-    padding: 15,
   },
   searchContainer: {
     flexDirection: 'row',
-    marginBottom: 20,
+    paddingHorizontal: scale(15),
+    paddingBottom: verticalScale(15),
     alignItems: 'center',
   },
   searchInput: {
     flex: 1,
-    height: verticalScale(48),
-    backgroundColor: Colors.surface,
-    borderRadius: 8,
-    paddingHorizontal: 15,
-    color: Colors.black,
-    marginRight: 10,
+    height: verticalScale(40),
+    backgroundColor: '#F0F2F5',
+    borderRadius: scale(20),
+    paddingHorizontal: scale(15),
+    color: '#000',
+    marginRight: scale(10),
   },
   searchBtn: {
-    height: verticalScale(48),
+    height: verticalScale(40),
     width: scale(80),
     marginVertical: 0,
     marginHorizontal: 0,
+    borderRadius: scale(20),
   },
   list: {
-    paddingBottom: 20,
+    paddingBottom: verticalScale(20),
   },
   emptyContainer: {
-    marginTop: 50,
+    marginTop: verticalScale(50),
     alignItems: 'center',
   },
   requestActions: {
     flexDirection: 'row',
   },
   actionBtn: {
-    marginLeft: 10,
+    marginLeft: scale(10),
+    backgroundColor: '#F0F2F5',
+    padding: scale(8),
+    borderRadius: scale(20),
   }
 });

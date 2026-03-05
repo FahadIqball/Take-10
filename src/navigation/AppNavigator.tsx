@@ -25,6 +25,7 @@ import { CreatePostScreen } from '../features/feed/screens/CreatePostScreen';
 import { MediaViewerScreen } from '../features/feed/screens/MediaViewerScreen';
 import { DrawerNavigator } from './DrawerNavigator';
 import { AdminNavigator } from './AdminNavigator';
+import { NotificationsScreen } from '../features/social/screens/NotificationsScreen';
 import { RootStackParamList } from './navigation';
 import { authService } from '../shared/services/AuthService';
 
@@ -86,6 +87,7 @@ export const AppNavigator = () => {
             <Stack.Screen name="PostDetail" component={PostDetailScreen} />
             <Stack.Screen name="MediaViewer" component={MediaViewerScreen} />
             <Stack.Screen name="CreatePost" component={CreatePostScreen} />
+            <Stack.Screen name="Notifications" component={NotificationsScreen} />
             <Stack.Screen name="MainApp" component={DrawerNavigator} />
             <Stack.Screen name="AdminApp" component={AdminNavigator} />
         </Stack.Navigator>

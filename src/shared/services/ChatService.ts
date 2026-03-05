@@ -3,8 +3,13 @@ import database from '@react-native-firebase/database';
 export interface Message {
     id?: string;
     text: string;
-    sender: 'user' | 'admin';
+    senderId?: string; // Standardize on senderId
+    sender?: 'user' | 'admin';
     timestamp: number | object;
+    type?: 'text' | 'image' | 'video' | 'file' | 'voice' | 'post';
+    imageUrl?: string;
+    sharedPostId?: string;
+    sharedPostData?: any;
 }
 
 export interface ChatMetadata {
@@ -368,16 +373,44 @@ class ChatService {
 
     subscribeToUserConversations(userId: string, callback: (conversations: any[]) => void) {
         const conversationsRef = database().ref(`/user_chats/${userId}`).orderByChild('timestamp');
-        const listener = conversationsRef.on('value', snapshot => {
-            const conversations: any[] = [];
+        const listener = conversationsRef.on('value', async snapshot => {
+            const rawConversations: any[] = [];
             snapshot.forEach(child => {
-                conversations.push({
+                rawConversations.push({
                     otherUserId: child.key,
                     ...child.val()
                 });
                 return undefined;
             });
-            callback(conversations.reverse());
+
+            // Reversing now to get latest first
+            const sorted = rawConversations.reverse();
+
+            // Enrich with latest public profile info (for live avatar updates) & presence
+            const enriched = await Promise.all(sorted.map(async (conv) => {
+                const profileRef = database().ref(`/public_profiles/${conv.otherUserId}`);
+                const presenceRef = database().ref(`/users/${conv.otherUserId}/presence/status`);
+                
+                const [profileSnap, presenceSnap] = await Promise.all([
+                    profileRef.once('value'),
+                    presenceRef.once('value')
+                ]);
+
+                const profile = profileSnap.val();
+                const status = presenceSnap.val();
+
+                if (profile) {
+                    return {
+                        ...conv,
+                        otherUserName: profile.displayName || conv.otherUserName,
+                        photoURL: profile.photoURL || conv.photoURL,
+                        isOnline: status === 'online'
+                    };
+                }
+                return { ...conv, isOnline: status === 'online' };
+            }));
+
+            callback(enriched);
         });
         return () => conversationsRef.off('value', listener);
     }
@@ -449,6 +482,69 @@ class ChatService {
                 await database().ref().update(updates);
             }
         }
+    }
+
+    async sharePostToDirectMessage(
+        senderId: string,
+        receiverId: string,
+        post: any,
+        senderName: string,
+        receiverName: string
+    ) {
+        const chatId = this.getChatId(senderId, receiverId);
+        const msgRef = database().ref(`/direct_messages/${chatId}/messages`).push();
+        const timestamp = database.ServerValue.TIMESTAMP;
+
+        const message: Message = {
+            id: msgRef.key as string,
+            text: post.content || '',
+            senderId,
+            timestamp,
+            type: 'post',
+            sharedPostId: post.id,
+            sharedPostData: {
+                id: post.id,
+                userName: post.userName,
+                userAvatar: post.userAvatar,
+                content: post.content,
+                media: post.media,
+                timestamp: post.timestamp,
+                reactions: post.reactions || [],
+                reactionSummary: post.reactionSummary || '',
+                commentsCount: post.commentsCount || 0,
+            }
+        };
+
+        const updates: any = {};
+        updates[`/direct_messages/${chatId}/messages/${msgRef.key}`] = message;
+
+        const lastMessagePreview = `📢 Shared a post`;
+
+        const metaForSender = {
+            otherUserId: receiverId,
+            otherUserName: receiverName,
+            lastMessage: lastMessagePreview,
+            timestamp,
+            unreadCount: 0,
+        };
+        const metaForReceiver = {
+            otherUserId: senderId,
+            otherUserName: senderName,
+            lastMessage: lastMessagePreview,
+            timestamp,
+            unreadCount: database.ServerValue.increment(1),
+        };
+        updates[`/user_chats/${senderId}/${receiverId}`] = metaForSender;
+        updates[`/user_chats/${receiverId}/${senderId}`] = metaForReceiver;
+
+        await database().ref().update(updates);
+        
+        await this.triggerNotification(
+            receiverId,
+            senderName,
+            'Shared a post with you',
+            { type: 'direct', senderId, senderName, text: lastMessagePreview }
+        );
     }
 }
 

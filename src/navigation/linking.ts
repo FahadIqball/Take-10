@@ -14,6 +14,7 @@ export const linking: LinkingOptions<RootStackParamList> = {
         },
       },
       MainApp: 'dashboard',
+      PostDetail: 'post/:postId',
     },
   },
 };

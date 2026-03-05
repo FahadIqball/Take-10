@@ -1,163 +1,232 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, SafeAreaView } from 'react-native';
+import database from '@react-native-firebase/database';
+import { 
+    View, 
+    Text, 
+    FlatList, 
+    TouchableOpacity, 
+    StyleSheet, 
+    Image, 
+    TextInput,
+    StatusBar,
+    ScrollView
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { chatService } from '../../../shared/services/ChatService';
 import { authService } from '../../../shared/services/AuthService';
+import { socialService } from '../../../shared/services/SocialService';
 import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
-import { BackButton } from '../../../shared/components/BackButton';
-import { PageTitle } from '../../../shared/components/Typography';
-import { ConversationItem } from '../../../shared/components/ConversationItem';
-import { GroupListItem } from '../../../shared/components/GroupListItem';
-import { groupChatService } from '../../../shared/services/GroupChatService';
-import { Typography } from '../../../shared/components/Typography';
 import Icon from 'react-native-vector-icons/Ionicons';
+import MaterialCommunityIcon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { Avatar } from '../../../shared/components/Avatar';
+import { groupChatService } from '../../../shared/services/GroupChatService';
+
+// Dummy data for stories to match the image
+const DUMMY_STORIES = [
+    { id: '1', name: 'CH Abdullah', hasStory: true, image: 'https://randomuser.me/api/portraits/men/1.jpg' },
+    { id: '2', name: 'Muhammad', hasStory: true, image: 'https://randomuser.me/api/portraits/men/2.jpg' },
+    { id: '3', name: 'Hasan', hasStory: true, image: 'https://randomuser.me/api/portraits/men/3.jpg' },
+    { id: '4', name: 'Uzair', hasStory: false, image: 'https://randomuser.me/api/portraits/men/4.jpg' },
+    { id: '5', name: 'Ramzan', hasStory: false, image: 'https://randomuser.me/api/portraits/men/5.jpg' },
+];
 
 export const MessagesListScreen = ({ navigation }: any) => {
     const [conversations, setConversations] = useState<any[]>([]);
-    const [groups, setGroups] = useState<any[]>([]);
-    const [activeTab, setActiveTab] = useState<'direct' | 'groups'>('direct');
+    const [friends, setFriends] = useState<any[]>([]);
     const [supportMetadata, setSupportMetadata] = useState<any>(null);
+    const [currentUserProfile, setCurrentUserProfile] = useState<any>(null);
     const currentUser = authService.getCurrentUser();
 
     useEffect(() => {
         if (!currentUser) return;
 
-        // Subscribe to direct message conversations
+        // Sub to self profile for up-to-date avatar
+        const selfRef = database().ref(`/public_profiles/${currentUser.uid}`);
+        const unsubProfile = selfRef.on('value', (snap) => {
+            setCurrentUserProfile(snap.val());
+        });
+
         const unsubConversations = chatService.subscribeToUserConversations(currentUser.uid, (data) => {
             setConversations(data);
         });
 
-        // Subscribe to support chat metadata
+        const unsubFriends = socialService.subscribeToFriendsList((data) => {
+            setFriends(data);
+        });
+
         const unsubSupport = chatService.subscribeToSupportMetadata(currentUser.uid, (data) => {
             setSupportMetadata(data);
         });
 
-        // Subscribe to groups
-        const unsubGroups = groupChatService.subscribeToUserGroups((data) => {
-            setGroups(data);
-        });
-
         return () => {
+            selfRef.off('value', unsubProfile);
             unsubConversations();
+            unsubFriends();
             unsubSupport();
-            unsubGroups();
         };
     }, [currentUser]);
 
-    const renderSupportItem = () => (
-        <ConversationItem
-            title="Help & Support"
-            lastMessage={supportMetadata?.lastMessage || 'Contact our support team'}
-            timestamp={supportMetadata?.timestamp ? new Date(supportMetadata.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : undefined}
-            unreadCount={supportMetadata?.unreadByUser ? 1 : 0}
-            onPress={() => navigation.navigate('Chat')}
-            isSupport={true}
-        />
-    );
-
-    const renderDirectItem = ({ item }: any) => (
-        <ConversationItem
-            title={item.otherUserName || 'Anonymous'}
-            lastMessage={item.lastMessage}
-            timestamp={item.timestamp ? new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : undefined}
-            unreadCount={item.unreadCount}
-            onPress={() => navigation.navigate('DirectChat', {
-                otherUserId: item.otherUserId,
-                otherUserName: item.otherUserName
-            })}
-        />
-    );
-
-    const renderGroupItem = ({ item }: any) => (
-        <GroupListItem 
-            name={item.name}
-            lastMessage={item.lastMessage}
-            lastMessageTime={item.lastMessageTime}
-            onPress={() => navigation.navigate('GroupChat', { groupId: item.id, groupName: item.name })}
-        />
-    );
-
-    return (
-        <SafeAreaView style={styles.container}>
-            <BackButton />
-
-            <View style={styles.header}>
-                <PageTitle style={styles.titleOverride}>Messages</PageTitle>
-                <View style={styles.headerActions}>
-                    <TouchableOpacity
-                        style={styles.actionBtn}
-                        onPress={() => navigation.navigate('Friends')}
-                    >
-                        <Icon name="people" size={scale(28)} color={Colors.primary} />
+    const renderHeader = () => (
+        <View>
+            <View style={styles.topHeader}>
+                <Text style={styles.messengerLogo}>messenger</Text>
+                <View style={styles.headerIcons}>
+                    <TouchableOpacity style={styles.headerIconCircle}>
+                        <MaterialCommunityIcon name="pencil" size={scale(22)} color="#000" />
                     </TouchableOpacity>
-                    <TouchableOpacity
-                        style={styles.actionBtn}
-                        onPress={() => navigation.navigate('UserSearch')}
-                    >
-                        <Icon name="person-add" size={scale(28)} color={Colors.primary} />
+                    <TouchableOpacity style={styles.headerIconCircle}>
+                        <Icon name="camera" size={scale(22)} color="#000" />
                     </TouchableOpacity>
                 </View>
             </View>
 
-            <View style={styles.tabsContainer}>
-                <TouchableOpacity 
-                    style={[styles.tab, activeTab === 'direct' && styles.activeTab]}
-                    onPress={() => setActiveTab('direct')}
-                >
-                    <Typography variant="h4" color={activeTab === 'direct' ? Colors.primary : Colors.textSecondary}>
-                        Private
-                    </Typography>
-                </TouchableOpacity>
-                <TouchableOpacity 
-                    style={[styles.tab, activeTab === 'groups' && styles.activeTab]}
-                    onPress={() => setActiveTab('groups')}
-                >
-                    <Typography variant="h4" color={activeTab === 'groups' ? Colors.primary : Colors.textSecondary}>
-                        Groups
-                    </Typography>
-                </TouchableOpacity>
+            <View style={styles.searchContainer}>
+                <View style={styles.searchBar}>
+                    <View style={styles.aiCircle}>
+                        <View style={styles.aiRing} />
+                    </View>
+                    <TextInput 
+                        placeholder="Ask Meta AI or Search" 
+                        placeholderTextColor="#65676B"
+                        style={styles.searchInput}
+                    />
+                </View>
             </View>
 
-            <View style={{ flex: 1 }}>
-                <FlatList
-                    data={activeTab === 'direct' ? conversations : groups}
-                    keyExtractor={(item) => item.id || item.otherUserId}
-                    renderItem={activeTab === 'direct' ? renderDirectItem : renderGroupItem}
-                    ListHeaderComponent={
-                        activeTab === 'direct' ? (
-                            <View style={styles.listHeader}>
-                                {renderSupportItem()}
-                                {conversations.length > 0 && <Text style={styles.sectionTitle}>Direct Messages</Text>}
-                            </View>
-                        ) : null
-                    }
-                    contentContainerStyle={styles.listContent}
-                    showsVerticalScrollIndicator={false}
-                    ListEmptyComponent={
-                        <View style={styles.emptyContainer}>
-                            <Icon name={activeTab === 'direct' ? "chatbox-ellipses-outline" : "people-outline"} size={scale(60)} color="rgba(255,255,255,0.1)" />
-                            <Text style={styles.emptyText}>
-                                {activeTab === 'direct' ? 'No private messages yet' : 'No groups joined yet'}
-                            </Text>
-                            {activeTab === 'groups' && (
-                                <TouchableOpacity
-                                    style={styles.startBtn}
-                                    onPress={() => navigation.navigate('CreateGroup')}
-                                >
-                                    <Text style={styles.startBtnText}>Create a Group</Text>
-                                </TouchableOpacity>
-                            )}
+            <ScrollView 
+                horizontal 
+                showsHorizontalScrollIndicator={false} 
+                contentContainerStyle={styles.storiesContent}
+                style={styles.storiesContainer}
+            >
+                <TouchableOpacity style={styles.storyItem}>
+                    <View style={styles.songBubbleContainer}>
+                        <View style={styles.songBubble}>
+                            <Text style={styles.songBubbleText}>Share a song</Text>
                         </View>
-                    }
-                />
-                {activeTab === 'groups' && groups.length > 0 && (
-                    <TouchableOpacity 
-                        style={styles.fab}
-                        onPress={() => navigation.navigate('CreateGroup')}
-                    >
-                        <Icon name="add" size={30} color="#FFF" />
+                        <View style={styles.songBubbleTail} />
+                    </View>
+                    <View style={styles.storyAvatarContainer}>
+                        <Avatar 
+                            uri={currentUserProfile?.photoURL || currentUser?.photoURL} 
+                            size={65} 
+                        />
+                        <View style={styles.addStoryBtn}>
+                            <Icon name="add" size={scale(16)} color="#000" />
+                        </View>
+                    </View>
+                    <Text style={[styles.storyName, { marginTop: 4 }]}>Create story</Text>
+                </TouchableOpacity>
+
+                {DUMMY_STORIES.map((story) => (
+                    <TouchableOpacity key={story.id} style={styles.storyItem}>
+                         <View style={styles.spacer} />
+                        <View style={styles.storyAvatarContainer}>
+                            <Avatar 
+                                uri={story.image} 
+                                size={65} 
+                                hasRing={story.hasStory}
+                                ringColor="#0084ff"
+                            />
+                        </View>
+                        <Text style={styles.storyName} numberOfLines={2}>{story.name}</Text>
                     </TouchableOpacity>
-                )}
+                ))}
+            </ScrollView>
+        </View>
+    );
+
+    const renderConversation = ({ item }: any) => {
+        const isSupport = item.isSupport;
+        return (
+            <TouchableOpacity 
+                style={styles.conversationItem}
+                onPress={() => isSupport ? navigation.navigate('Chat') : navigation.navigate('DirectChat', {
+                    otherUserId: item.otherUserId,
+                    otherUserName: item.otherUserName
+                })}
+            >
+                <View style={styles.chatAvatarContainer}>
+                    <Avatar 
+                        uri={isSupport ? undefined : item.photoURL} 
+                        size={60} 
+                        showActiveIndicator={!isSupport && item.isOnline}
+                    />
+                </View>
+                <View style={styles.chatInfo}>
+                    <Text style={[styles.chatName, item.unreadCount > 0 && styles.unreadName]}>
+                        {isSupport ? 'Help & Support' : item.otherUserName}
+                    </Text>
+                    <View style={styles.chatMetaRow}>
+                        <Text style={[styles.chatLastMsg, item.unreadCount > 0 && styles.unreadMsg]} numberOfLines={1}>
+                            {item.lastMessage || 'No messages yet'}
+                        </Text>
+                        <Text style={styles.chatTime}> · {item.timestamp ? new Date(item.timestamp).toLocaleDateString([], { month: 'short', day: 'numeric' }) : 'Feb 27'}</Text>
+                    </View>
+                </View>
+                {item.unreadCount > 0 && <View style={styles.unreadDot} />}
+            </TouchableOpacity>
+        );
+    };
+
+    const combinedList = [
+        ...(supportMetadata ? [{ ...supportMetadata, isSupport: true, otherUserName: 'Help & Support', otherUserId: 'support' }] : []),
+        ...conversations
+    ];
+
+    return (
+        <SafeAreaView style={styles.container} edges={['top']}>
+            <StatusBar backgroundColor="#fff" barStyle="dark-content" />
+            
+            <FlatList
+                data={combinedList}
+                keyExtractor={(item) => item.id || item.otherUserId}
+                renderItem={renderConversation}
+                ListHeaderComponent={renderHeader}
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={styles.listContent}
+            />
+
+            {/* Floating Meta AI Button */}
+            <TouchableOpacity style={styles.floatingAiButton} activeOpacity={0.8}>
+                <View style={styles.aiButtonCircle}>
+                    <View style={styles.aiButtonInner} />
+                </View>
+            </TouchableOpacity>
+
+            {/* Bottom Messenger-style Tab Bar */}
+            <View style={styles.bottomTabBar}>
+                <TouchableOpacity style={styles.tabItem}>
+                    <View style={styles.badgeContainer}>
+                        <Icon name="chatbubble" size={scale(24)} color="#0084ff" />
+                        <View style={styles.tabBadge}>
+                            <Text style={styles.tabBadgeText}>2</Text>
+                        </View>
+                    </View>
+                    <Text style={[styles.tabLabel, { color: '#0084ff' }]}>Chats</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.tabItem}>
+                    <View style={styles.dotContainer}>
+                       <MaterialCommunityIcon name="card-account-details" size={scale(24)} color="#65676B" />
+                       <View style={styles.tabDot} />
+                    </View>
+                    <Text style={styles.tabLabel}>Stories</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.tabItem}>
+                   <View style={styles.dotContainer}>
+                        <Icon name="notifications" size={scale(24)} color="#65676B" />
+                        <View style={styles.tabDot} />
+                    </View>
+                    <Text style={styles.tabLabel}>Notifications</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.tabItem}>
+                    <View style={styles.dotContainer}>
+                        <Icon name="menu" size={scale(24)} color="#65676B" />
+                        <View style={styles.tabDot} />
+                    </View>
+                    <Text style={styles.tabLabel}>Menu</Text>
+                </TouchableOpacity>
             </View>
         </SafeAreaView>
     );
@@ -166,92 +235,308 @@ export const MessagesListScreen = ({ navigation }: any) => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: Colors.background,
+        backgroundColor: '#fff',
     },
-    header: {
-        paddingTop: verticalScale(100),
+    topHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
         alignItems: 'center',
-        position: 'relative',
+        paddingHorizontal: scale(16),
+        paddingVertical: verticalScale(5),
     },
-    titleOverride: {
-        marginBottom: verticalScale(10),
-    },
-    headerActions: {
-        position: 'absolute',
-        right: scale(20),
-        top: verticalScale(110),
-        flexDirection: 'row',
-    },
-    actionBtn: {
-        marginLeft: scale(15),
-    },
-    tabsContainer: {
-        flexDirection: 'row',
-        paddingHorizontal: scale(20),
-        marginBottom: verticalScale(15),
-        borderBottomWidth: 1,
-        borderBottomColor: 'rgba(255,255,255,0.05)',
-    },
-    tab: {
-        paddingVertical: verticalScale(10),
-        marginRight: scale(25),
-    },
-    activeTab: {
-        borderBottomWidth: 2,
-        borderBottomColor: Colors.primary,
-    },
-    listContent: {
-        paddingHorizontal: scale(20),
-        paddingBottom: verticalScale(80),
-    },
-    listHeader: {
-        marginBottom: verticalScale(5),
-    },
-    sectionTitle: {
-        color: Colors.textSecondary,
-        fontSize: scale(13),
+    messengerLogo: {
+        fontSize: scale(38),
         fontWeight: 'bold',
-        textTransform: 'uppercase',
-        letterSpacing: 1,
-        marginTop: verticalScale(10),
-        marginBottom: verticalScale(15),
+        color: '#0084ff', 
+        letterSpacing: -1.5,
     },
-    emptyContainer: {
-        marginTop: verticalScale(100),
-        alignItems: 'center',
+    headerIcons: {
+        flexDirection: 'row',
     },
-    emptyText: {
-        color: 'rgba(255,255,255,0.2)',
-        fontSize: scale(18),
-        fontWeight: '700',
-        marginTop: verticalScale(15),
-    },
-    startBtn: {
-        marginTop: verticalScale(20),
-        backgroundColor: Colors.primary,
-        paddingHorizontal: scale(25),
-        paddingVertical: verticalScale(12),
-        borderRadius: scale(25),
-    },
-    startBtnText: {
-        color: '#FFFFFF',
-        fontWeight: '900',
-        fontSize: scale(16),
-    },
-    fab: {
-        position: 'absolute',
-        bottom: 30,
-        right: 20,
-        width: 60,
-        height: 60,
-        borderRadius: 30,
-        backgroundColor: Colors.primary,
+    headerIconCircle: {
+        width: scale(38),
+        height: scale(38),
+        backgroundColor: '#F0F2F5',
+        borderRadius: scale(19),
         justifyContent: 'center',
         alignItems: 'center',
-        elevation: 5,
+        marginLeft: scale(12),
+    },
+    searchContainer: {
+        paddingHorizontal: scale(16),
+        paddingVertical: verticalScale(5),
+    },
+    searchBar: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#F0F2F5',
+        height: verticalScale(40),
+        borderRadius: scale(20),
+        paddingHorizontal: scale(12),
+    },
+    aiCircle: {
+        width: scale(22),
+        height: scale(22),
+        borderRadius: scale(11),
+        borderWidth: 2,
+        borderColor: '#A459D1', 
+        marginRight: scale(10),
+    },
+    aiRing: {
+        flex: 1,
+        borderRadius: scale(11),
+        backgroundColor: 'transparent',
+    },
+    searchInput: {
+        flex: 1,
+        fontSize: scale(16),
+        color: '#000',
+        paddingVertical: 0,
+    },
+    storiesContainer: {
+        marginVertical: verticalScale(10),
+    },
+    storiesContent: {
+        paddingLeft: scale(16),
+        paddingRight: scale(8),
+        alignItems: 'flex-end',
+    },
+    storyItem: {
+        alignItems: 'center',
+        width: scale(75),
+        marginRight: scale(12),
+    },
+    songBubbleContainer: {
+        alignItems: 'center',
+        marginBottom: -verticalScale(5),
+    },
+    songBubble: {
+        backgroundColor: '#fff',
+        paddingHorizontal: scale(8),
+        paddingVertical: verticalScale(4),
+        borderRadius: scale(12),
+        borderWidth: 1,
+        borderColor: '#E4E6EB',
+        elevation: 2,
+    },
+    songBubbleText: {
+        fontSize: scale(10),
+        color: '#65676B',
+    },
+    songBubbleTail: {
+        width: 0,
+        height: 0,
+        backgroundColor: 'transparent',
+        borderStyle: 'solid',
+        borderLeftWidth: 4,
+        borderRightWidth: 4,
+        borderBottomWidth: 0,
+        borderTopWidth: 6,
+        borderLeftColor: 'transparent',
+        borderRightColor: 'transparent',
+        borderTopColor: '#fff',
+        marginTop: -1,
+    },
+    storyAvatarContainer: {
+        position: 'relative',
+    },
+    storyAvatarNoRing: {
+        width: scale(65),
+        height: scale(65),
+        borderRadius: scale(32.5),
+        backgroundColor: '#F0F2F5',
+    },
+    blueRing: {
+        width: scale(74),
+        height: scale(74),
+        borderRadius: scale(37),
+        borderWidth: 3,
+        borderColor: '#0084ff',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    noRing: {
+        width: scale(74),
+        height: scale(74),
+        borderRadius: scale(37),
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    storyAvatarInner: {
+        width: scale(64),
+        height: scale(64),
+        borderRadius: scale(32),
+    },
+    spacer: {
+        height: verticalScale(18),
+    },
+    addStoryBtn: {
+        position: 'absolute',
+        bottom: 0,
+        right: 0,
+        backgroundColor: '#fff',
+        borderRadius: scale(12),
+        width: scale(24),
+        height: scale(24),
+        justifyContent: 'center',
+        alignItems: 'center',
+        borderWidth: 1,
+        borderColor: '#E4E6EB',
+    },
+    storyName: {
+        fontSize: scale(12),
+        color: '#65676B',
+        textAlign: 'center',
+        width: '100%',
+        marginTop: verticalScale(5),
+    },
+    activeIndicator: {
+        position: 'absolute',
+        bottom: scale(3),
+        right: scale(3),
+        width: scale(15),
+        height: scale(15),
+        borderRadius: scale(7.5),
+        backgroundColor: '#31A24C',
+        borderWidth: 2,
+        borderColor: '#fff',
+    },
+    listContent: {
+        paddingBottom: verticalScale(100),
+    },
+    conversationItem: {
+        flexDirection: 'row',
+        paddingHorizontal: scale(16),
+        paddingVertical: verticalScale(10),
+        alignItems: 'center',
+    },
+    chatAvatarContainer: {
+        position: 'relative',
+    },
+    chatAvatar: {
+        width: scale(60),
+        height: scale(60),
+        borderRadius: scale(30),
+    },
+    chatInfo: {
+        flex: 1,
+        marginLeft: scale(14),
+    },
+    chatName: {
+        fontSize: scale(17),
+        fontWeight: '500',
+        color: '#050505',
+        marginBottom: verticalScale(2),
+    },
+    unreadName: {
+        fontWeight: 'bold',
+    },
+    chatMetaRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    chatLastMsg: {
+        fontSize: scale(14),
+        color: '#65676B',
+        maxWidth: '70%',
+    },
+    unreadMsg: {
+        color: '#000',
+        fontWeight: 'bold',
+    },
+    chatTime: {
+        fontSize: scale(14),
+        color: '#65676B',
+    },
+    unreadDot: {
+        width: scale(12),
+        height: scale(12),
+        borderRadius: scale(6),
+        backgroundColor: '#0084ff',
+        marginLeft: scale(10),
+    },
+    floatingAiButton: {
+        position: 'absolute',
+        bottom: verticalScale(80),
+        right: scale(20),
+        width: scale(56),
+        height: scale(56),
+        borderRadius: scale(28),
+        backgroundColor: '#fff',
+        elevation: 8,
+        justifyContent: 'center',
+        alignItems: 'center',
         shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.3,
-        shadowRadius: 3,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.2,
+        shadowRadius: scale(4),
+    },
+    aiButtonCircle: {
+        width: scale(46),
+        height: scale(46),
+        borderRadius: scale(23),
+        borderWidth: 3,
+        borderColor: '#A459D1', 
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    aiButtonInner: {
+        width: scale(36),
+        height: scale(36),
+        borderRadius: scale(18),
+        backgroundColor: '#fff',
+    },
+    bottomTabBar: {
+        flexDirection: 'row',
+        height: verticalScale(60),
+        borderTopWidth: 1,
+        borderTopColor: '#E4E6EB',
+        backgroundColor: '#fff',
+        paddingBottom: verticalScale(5),
+    },
+    tabItem: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    badgeContainer: {
+        position: 'relative',
+    },
+    tabBadge: {
+        position: 'absolute',
+        top: -scale(6),
+        right: -scale(8),
+        backgroundColor: '#E41E3F',
+        borderRadius: scale(10),
+        minWidth: scale(18),
+        height: scale(18),
+        justifyContent: 'center',
+        alignItems: 'center',
+        borderWidth: 2,
+        borderColor: '#fff',
+    },
+    tabBadgeText: {
+        color: '#fff',
+        fontSize: scale(10),
+        fontWeight: 'bold',
+    },
+    dotContainer: {
+        position: 'relative',
+    },
+    tabDot: {
+        position: 'absolute',
+        top: -scale(2),
+        right: -scale(4),
+        backgroundColor: '#E41E3F',
+        width: scale(8),
+        height: scale(8),
+        borderRadius: scale(4),
+        borderWidth: 1.5,
+        borderColor: '#fff',
+    },
+    tabLabel: {
+        fontSize: scale(12),
+        color: '#65676B',
+        marginTop: verticalScale(2),
     }
 });

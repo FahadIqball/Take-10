@@ -1,29 +1,38 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import { Image } from 'react-native';
 import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
-import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { Images } from '../../../assets/images';
+
 import { PostReaction, ReactionType } from '../models/FeedModels';
+
 
 interface PostStatsProps {
   reactionSummary: string;
   commentsCount: number;
+  sharesCount?: number;
   reactions: PostReaction[];
 }
 
-const reactionConfig: Record<ReactionType, { color: string; icon: string; lib: 'ionic' | 'material' }> = {
-  like: { color: Colors.facebook, icon: 'thumbs-up', lib: 'ionic' },
-  love: { color: '#F3425E', icon: 'heart', lib: 'ionic' },
-  care: { color: '#FAD64D', icon: 'heart', lib: 'ionic' },
-  haha: { color: '#FAD64D', icon: 'emoticon-happy', lib: 'material' },
-  wow: { color: '#FAD64D', icon: 'emoticon-neutral', lib: 'material' },
-  sad: { color: '#FAD64D', icon: 'emoticon-sad', lib: 'material' },
-  angry: { color: '#E9710F', icon: 'emoticon-angry', lib: 'material' },
+const reactionConfig: Record<ReactionType, { icon: any }> = {
+  like: { icon: Images.reacts.like },
+  love: { icon: Images.reacts.love },
+  care: { icon: Images.reacts.care },
+  haha: { icon: Images.reacts.haha },
+  wow: { icon: Images.reacts.wow },
+  sad: { icon: Images.reacts.sad },
+  angry: { icon: Images.reacts.angry },
 };
 
-export const PostStats: React.FC<PostStatsProps> = ({ reactionSummary, commentsCount, reactions }) => {
-  const hasReactions = reactions.length > 0;
+export const PostStats: React.FC<PostStatsProps> = ({ 
+  reactionSummary = '', 
+  commentsCount = 0, 
+  sharesCount = 0,
+  reactions = [] 
+}) => {
+  const hasReactions = reactions && reactions.length > 0;
 
   return (
     <View style={styles.container}>
@@ -38,27 +47,31 @@ export const PostStats: React.FC<PostStatsProps> = ({ reactionSummary, commentsC
                     key={reaction.type} 
                     style={[
                       styles.reactionCircle, 
-                      { backgroundColor: config.color, zIndex: 10 - index, marginLeft: index > 0 ? scale(-4) : 0 }
+                      { zIndex: 10 - index, marginLeft: index > 0 ? scale(-4) : 0 }
                     ]}
                   >
-                    {config.lib === 'ionic' ? (
-                      <Icon name={config.icon} size={scale(10)} color={Colors.white} />
-                    ) : (
-                      <MaterialIcon name={config.icon} size={scale(10)} color={Colors.white} />
-                    )}
+                    <Image source={config.icon} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
                   </View>
                 );
               })}
             </View>
+
             <Text style={styles.summaryText}>{reactionSummary}</Text>
           </>
         ) : (
           <Text style={styles.noReactionText}>Be the first to react</Text>
         )}
       </View>
-      {commentsCount > 0 && (
-        <Text style={styles.summaryText}>{commentsCount} {commentsCount === 1 ? 'Comment' : 'Comments'}</Text>
-      )}
+      <View style={styles.rightSection}>
+        {commentsCount > 0 && (
+          <Text style={styles.summaryText}>{commentsCount} {commentsCount === 1 ? 'Comment' : 'Comments'}</Text>
+        )}
+        {sharesCount > 0 && (
+          <Text style={[styles.summaryText, { marginLeft: scale(8) }]}>
+            {sharesCount} {sharesCount === 1 ? 'Share' : 'Shares'}
+          </Text>
+        )}
+      </View>
     </View>
   );
 };
@@ -72,6 +85,10 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(10),
   },
   leftSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  rightSection: {
     flexDirection: 'row',
     alignItems: 'center',
   },
