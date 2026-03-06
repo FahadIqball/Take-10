@@ -70,7 +70,12 @@ export const MessagesListScreen = ({ navigation }: any) => {
     const renderHeader = () => (
         <View>
             <View style={styles.topHeader}>
-                <Text style={styles.messengerLogo}>messenger</Text>
+                <View style={styles.headerLeft}>
+                    <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+                        <Icon name="chevron-back" size={scale(28)} color="#000" />
+                    </TouchableOpacity>
+                    <Text style={styles.messengerLogo}>messenger</Text>
+                </View>
                 <View style={styles.headerIcons}>
                     <TouchableOpacity style={styles.headerIconCircle}>
                         <MaterialCommunityIcon name="pencil" size={scale(22)} color="#000" />
@@ -243,6 +248,13 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         paddingHorizontal: scale(16),
         paddingVertical: verticalScale(5),
+    },
+    headerLeft: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    backBtn: {
+        marginRight: scale(10),
     },
     messengerLogo: {
         fontSize: scale(38),

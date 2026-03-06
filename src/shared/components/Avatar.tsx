@@ -1,7 +1,8 @@
 import React from 'react';
-import { View, Image, StyleSheet, ViewStyle, ImageStyle } from 'react-native';
+import { View, Image, StyleSheet, ViewStyle, ImageStyle, Text } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { scale } from '../utils/scaling';
+import { Typography } from './Typography';
 
 interface AvatarProps {
   uri?: string | null;
@@ -10,6 +11,10 @@ interface AvatarProps {
   hasRing?: boolean;
   ringColor?: string;
   showActiveIndicator?: boolean;
+  statusBadge?: {
+    status: 'online' | 'offline';
+    timeText?: string;
+  };
 }
 
 export const Avatar: React.FC<AvatarProps> = ({ 
@@ -18,7 +23,8 @@ export const Avatar: React.FC<AvatarProps> = ({
   style, 
   hasRing = false, 
   ringColor = '#1877F2',
-  showActiveIndicator = false
+  showActiveIndicator = false,
+  statusBadge
 }) => {
   const scaledSize = scale(size);
   const ringPadding = hasRing ? scale(4) : 0;
@@ -78,6 +84,31 @@ export const Avatar: React.FC<AvatarProps> = ({
           }
         ]} />
       )}
+
+      {statusBadge && statusBadge.status === 'online' && (
+        <View style={[
+          styles.onlineIndicator,
+          { 
+            width: scaledSize * 0.28, 
+            height: scaledSize * 0.28, 
+            borderRadius: (scaledSize * 0.28) / 2,
+            bottom: -scale(1),
+            right: -scale(1),
+          }
+        ]} />
+      )}
+
+      {statusBadge && statusBadge.status === 'offline' && statusBadge.timeText && (
+        <View style={[
+          styles.offlineBadge,
+          { 
+            bottom: -scale(2),
+            right: -scale(4),
+          }
+        ]}>
+          <Text style={styles.offlineText}>{statusBadge.timeText}</Text>
+        </View>
+      )}
     </View>
   );
 };
@@ -101,5 +132,35 @@ const styles = StyleSheet.create({
     backgroundColor: '#31A24C',
     borderWidth: 2,
     borderColor: '#FFFFFF',
+  },
+  onlineIndicator: {
+    position: 'absolute',
+    backgroundColor: '#31A24C',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  offlineBadge: {
+    position: 'absolute',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: scale(6),
+    paddingVertical: scale(2),
+    borderRadius: scale(20),
+    borderWidth: 1.5,
+    borderColor: '#E4E6EB',
+    minWidth: scale(24),
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 1,
+    elevation: 2,
+  },
+  offlineText: {
+    fontSize: scale(10),
+    fontWeight: '700',
+    color: '#31A24C',
+    lineHeight: scale(12),
+    textAlign: 'center',
   }
 });

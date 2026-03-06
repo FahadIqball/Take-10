@@ -26,7 +26,7 @@ export const FeedHeader: React.FC<FeedHeaderProps> = ({ activeTab = 'home', hide
             <TouchableOpacity style={styles.iconButton}>
               <Icon name="search" size={scale(22)} color={Colors.black} />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.iconButton} onPress={() => navigation.navigate('Messages')}>
+            <TouchableOpacity style={styles.iconButton} onPress={() => navigation.navigate('MessagesList')}>
               <Icon name="chatbubble-ellipses" size={scale(22)} color={Colors.black} />
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>1</Text>

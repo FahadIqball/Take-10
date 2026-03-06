@@ -26,5 +26,6 @@ export type RootStackParamList = {
     MediaViewer: { post: any };
     CreatePost: undefined;
     Notifications: undefined;
+    MessagesList: undefined;
 };
 
