@@ -200,6 +200,8 @@ class FeedService {
     return () => postsRef.off('value', onValueChange);
   }
 
+  private notificationCooldownMap: Record<string, number> = {};
+
   /**
    * React (or toggle reaction) to a post
    */
@@ -223,21 +225,30 @@ class FeedService {
     } else {
       await reactionRef.set(reactionType);
       
-      // Notify post owner
-      const postSnap = await database().ref(`/posts/${postId}`).once('value');
-      const postData = postSnap.val();
-      if (postData && postData.userId !== user.uid) {
-        await notificationService.sendNotification({
-          receiverId: postData.userId,
-          notif: {
-            type: 'react',
-            actorId: user.uid,
-            actorName: user.displayName || 'Someone',
-            actorAvatar: user.photoURL,
-            targetId: postId,
-            content: 'reacted to your post.',
-          }
-        });
+      // Notify post owner with a 2-minute cooldown per post
+      const now = Date.now();
+      const cooldownKey = `${user.uid}_${postId}`;
+      const lastNotified = this.notificationCooldownMap[cooldownKey] || 0;
+      const TWO_MINUTES = 2 * 60 * 1000;
+
+      if (now - lastNotified > TWO_MINUTES) {
+        const postSnap = await database().ref(`/posts/${postId}`).once('value');
+        const postData = postSnap.val();
+        
+        if (postData && postData.userId !== user.uid) {
+          this.notificationCooldownMap[cooldownKey] = now;
+          await notificationService.sendNotification({
+            receiverId: postData.userId,
+            notif: {
+              type: 'react',
+              actorId: user.uid,
+              actorName: user.displayName || 'Someone',
+              actorAvatar: user.photoURL,
+              targetId: postId,
+              content: 'reacted to your post.',
+            }
+          });
+        }
       }
     }
   }

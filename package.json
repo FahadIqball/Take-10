@@ -26,6 +26,7 @@
     "react": "19.2.3",
     "react-native": "0.84.0",
     "react-native-blob-util": "^0.24.7",
+    "react-native-fast-image": "^8.6.3",
     "react-native-gesture-handler": "^2.30.0",
     "react-native-image-picker": "^8.2.1",
     "react-native-keyboard-aware-scroll-view": "^0.9.5",

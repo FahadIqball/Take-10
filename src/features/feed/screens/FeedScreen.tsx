@@ -55,17 +55,27 @@ export const FeedScreen: React.FC = () => {
     );
   };
 
+  const renderItem = React.useCallback(
+    ({ item }: { item: FeedPostType }) => <FeedPost post={item} />,
+    []
+  );
+
+  const keyExtractor = React.useCallback((item: FeedPostType) => item.id, []);
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <FeedHeader />
       <FlatList
         data={posts}
-        keyExtractor={(item) => item.id}
+        keyExtractor={keyExtractor}
         ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmpty}
-        renderItem={({ item }) => <FeedPost post={item} />}
+        renderItem={renderItem}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.listContent}
+        initialNumToRender={5}
+        maxToRenderPerBatch={5}
+        windowSize={10}
       />
     </SafeAreaView>
   );

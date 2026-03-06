@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, Pressable } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Pressable } from 'react-native';
+import FastImage from 'react-native-fast-image';
 import Video from 'react-native-video';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
 import { FeedPost as FeedPostModel, User } from '../models/FeedModels';
@@ -16,7 +17,7 @@ interface FeedPostProps {
   post: FeedPostModel;
 }
 
-export const FeedPost: React.FC<FeedPostProps> = ({ post }) => {
+const FeedPostComponent: React.FC<FeedPostProps> = ({ post }) => {
   const { colors } = useTheme();
   const navigation = useNavigation<any>();
   const [isCommentModalVisible, setCommentModalVisible] = React.useState(false);
@@ -76,10 +77,13 @@ export const FeedPost: React.FC<FeedPostProps> = ({ post }) => {
                   ignoreSilentSwitch="obey"
                 />
               ) : (
-                <Image 
-                  source={{ uri: post.media.url }} 
+                <FastImage 
+                  source={{ 
+                    uri: post.media.url,
+                    priority: FastImage.priority.normal,
+                  }} 
                   style={styles.mediaImage}
-                  resizeMode="cover"
+                  resizeMode={FastImage.resizeMode.cover}
                 />
               )}
             </View>
@@ -112,6 +116,8 @@ export const FeedPost: React.FC<FeedPostProps> = ({ post }) => {
     </View>
   );
 };
+
+export const FeedPost = React.memo(FeedPostComponent);
 
 const styles = StyleSheet.create({
   container: {

@@ -9,6 +9,7 @@ export type NotificationType =
   | 'event' 
   | 'marketplace' 
   | 'welcome' 
+  | 'spam'
   | 'other';
 
 export interface NotificationAction {

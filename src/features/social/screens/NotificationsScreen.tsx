@@ -47,6 +47,8 @@ export const NotificationsScreen: React.FC = () => {
         return { lib: 'material', name: 'thumb-up', color: colors.primary };
       case 'friend_request':
         return { lib: 'material', name: 'account-plus', color: colors.primary };
+      case 'spam':
+        return { lib: 'material', name: 'alert-circle', color: colors.error };
       default:
         return { lib: 'material', name: 'bell', color: colors.textSecondary };
     }
@@ -129,6 +131,8 @@ export const NotificationsScreen: React.FC = () => {
                 <> tagged you in a photo in <Text style={[styles.boldText, { color: colors.textTitle }]}>{item.targetName}</Text>.</>
             ) : item.type === 'post' ? (
                 <> posted a new reel: <Text style={[styles.boldText, { color: colors.textTitle }]}>{item.targetName}</Text></>
+            ) : item.type === 'spam' ? (
+                <Text> {item.content}</Text>
             ) : item.metadata?.welcome ? (
                 <Text> Now you can post, connect with other members and more.</Text>
             ) : (
