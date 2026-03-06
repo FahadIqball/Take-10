@@ -1,10 +1,10 @@
 import React from 'react';
-import { View, Text, StyleSheet, Image, TextInput, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
-import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
 import { Comment, User } from '../models/FeedModels';
 import { Avatar } from '../../../shared/components/Avatar';
+import { useTheme } from '../../../shared/theme/ThemeProvider';
 
 interface PostCommentPreviewProps {
   comments: Comment[];
@@ -12,20 +12,22 @@ interface PostCommentPreviewProps {
 }
 
 export const PostCommentPreview: React.FC<PostCommentPreviewProps> = ({ comments, currentUser }) => {
+  const { colors } = useTheme();
+
   return (
     <View style={styles.container}>
       {comments.map((comment) => (
         <View key={comment.id} style={styles.commentItem}>
           <Avatar uri={comment.userAvatar} size={32} />
           <View style={styles.commentBubbleContainer}>
-            <View style={styles.commentBubble}>
-              <Text style={styles.commentUserName}>{comment.userName}</Text>
-              <Text style={styles.commentText}>{comment.text}</Text>
+            <View style={[styles.commentBubble, { backgroundColor: colors.divider }]}>
+              <Text style={[styles.commentUserName, { color: colors.textTitle }]}>{comment.userName}</Text>
+              <Text style={[styles.commentText, { color: colors.textTitle }]}>{comment.text}</Text>
             </View>
             <View style={styles.commentFooter}>
-              <Text style={styles.footerText}>{comment.timestamp}</Text>
-              <TouchableOpacity><Text style={styles.footerAction}>Like</Text></TouchableOpacity>
-              <TouchableOpacity><Text style={styles.footerAction}>Reply</Text></TouchableOpacity>
+              <Text style={[styles.footerText, { color: colors.textSecondary }]}>{comment.timestamp}</Text>
+              <TouchableOpacity><Text style={[styles.footerAction, { color: colors.textSecondary }]}>Like</Text></TouchableOpacity>
+              <TouchableOpacity><Text style={[styles.footerAction, { color: colors.textSecondary }]}>Reply</Text></TouchableOpacity>
             </View>
           </View>
         </View>
@@ -33,11 +35,11 @@ export const PostCommentPreview: React.FC<PostCommentPreviewProps> = ({ comments
 
       <View style={styles.inputContainer}>
         <Avatar uri={currentUser.avatar} size={32} />
-        <View style={styles.inputBox}>
-          <Text style={styles.inputText}>Write a comment...</Text>
+        <View style={[styles.inputBox, { backgroundColor: colors.divider }]}>
+          <Text style={[styles.inputText, { color: colors.textSecondary }]}>Write a comment...</Text>
           <View style={styles.inputIcons}>
-            <Icon name="happy-outline" size={scale(20)} color={Colors.textSecondary} style={{ marginRight: scale(10) }} />
-            <Icon name="camera-outline" size={scale(20)} color={Colors.textSecondary} />
+            <Icon name="happy-outline" size={scale(20)} color={colors.textSecondary} style={{ marginRight: scale(10) }} />
+            <Icon name="camera-outline" size={scale(20)} color={colors.textSecondary} />
           </View>
         </View>
       </View>
@@ -54,17 +56,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginBottom: verticalScale(12),
   },
-  commentAvatar: {
-    width: scale(32),
-    height: scale(32),
-    borderRadius: scale(16),
-  },
   commentBubbleContainer: {
     marginLeft: scale(8),
     flex: 1,
   },
   commentBubble: {
-    backgroundColor: '#F0F2F5',
     borderRadius: scale(16),
     paddingHorizontal: scale(12),
     paddingVertical: verticalScale(8),
@@ -74,12 +70,10 @@ const styles = StyleSheet.create({
   commentUserName: {
     fontSize: scale(13),
     fontWeight: '700',
-    color: Colors.black,
     marginBottom: verticalScale(2),
   },
   commentText: {
     fontSize: scale(14),
-    color: Colors.black,
   },
   commentFooter: {
     flexDirection: 'row',
@@ -88,13 +82,11 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: scale(12),
-    color: Colors.textSecondary,
     marginRight: scale(15),
   },
   footerAction: {
     fontSize: scale(12),
     fontWeight: '700',
-    color: Colors.textSecondary,
     marginRight: scale(15),
   },
   inputContainer: {
@@ -102,15 +94,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: verticalScale(8),
   },
-  inputAvatar: {
-    width: scale(32),
-    height: scale(32),
-    borderRadius: scale(16),
-  },
   inputBox: {
     flex: 1,
     height: scale(36),
-    backgroundColor: '#F0F2F5',
     borderRadius: scale(18),
     flexDirection: 'row',
     alignItems: 'center',
@@ -120,7 +106,6 @@ const styles = StyleSheet.create({
   },
   inputText: {
     fontSize: scale(14),
-    color: Colors.textSecondary,
   },
   inputIcons: {
     flexDirection: 'row',

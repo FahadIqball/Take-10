@@ -1,12 +1,11 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
-import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
 import { useNavigation } from '@react-navigation/native';
-
 import { Avatar } from '../../../shared/components/Avatar';
 import { authService } from '../../../shared/services/AuthService';
+import { useTheme } from '../../../shared/theme/ThemeProvider';
 
 interface FeedHeaderProps {
     activeTab?: 'home' | 'video' | 'friends' | 'marketplace' | 'notifications' | 'menu';
@@ -14,21 +13,27 @@ interface FeedHeaderProps {
 }
 
 export const FeedHeader: React.FC<FeedHeaderProps> = ({ activeTab = 'home', hideSearchRow = false }) => {
+  const { colors, isDark } = useTheme();
   const navigation = useNavigation<any>();
   const user = authService.getCurrentUser();
 
+  const iconColor = (tab: string) => {
+    if (activeTab === tab) return colors.primary;
+    return colors.textSecondary;
+  };
+
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.surface }]}>
       {!hideSearchRow && (
         <View style={styles.topRow}>
-          <Text style={styles.logo}>facebook</Text>
+          <Text style={[styles.logo, { color: colors.primary }]}>facebook</Text>
           <View style={styles.rightIcons}>
-            <TouchableOpacity style={styles.iconButton}>
-              <Icon name="search" size={scale(22)} color={Colors.black} />
+            <TouchableOpacity style={[styles.iconButton, { backgroundColor: colors.divider }]}>
+              <Icon name="search" size={scale(22)} color={colors.textTitle} />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.iconButton} onPress={() => navigation.navigate('MessagesList')}>
-              <Icon name="chatbubble-ellipses" size={scale(22)} color={Colors.black} />
-              <View style={styles.badge}>
+            <TouchableOpacity style={[styles.iconButton, { backgroundColor: colors.divider }]} onPress={() => navigation.navigate('MessagesList')}>
+              <Icon name="chatbubble-ellipses" size={scale(22)} color={colors.textTitle} />
+              <View style={[styles.badge, { borderColor: colors.surface }]}>
                 <Text style={styles.badgeText}>1</Text>
               </View>
             </TouchableOpacity>
@@ -36,43 +41,47 @@ export const FeedHeader: React.FC<FeedHeaderProps> = ({ activeTab = 'home', hide
         </View>
       )}
       
-      <View style={[styles.navRow, hideSearchRow && { paddingTop: verticalScale(5) }]}>
+      <View style={[styles.navRow, hideSearchRow && { paddingTop: verticalScale(5) }, { borderBottomColor: colors.divider }]}>
         <TouchableOpacity 
-            style={[styles.navItem, activeTab === 'home' && styles.activeNavItem]}
+            style={[styles.navItem, activeTab === 'home' && [styles.activeNavItem, { borderBottomColor: colors.primary }]]}
             onPress={() => navigation.navigate('Feed')}
         >
-          <Icon name={activeTab === 'home' ? "home" : "home-outline"} size={scale(24)} color={activeTab === 'home' ? Colors.facebook : Colors.textSecondary} />
+          <Icon name={activeTab === 'home' ? "home" : "home-outline"} size={scale(24)} color={iconColor('home')} />
         </TouchableOpacity>
         
-        <TouchableOpacity style={[styles.navItem, activeTab === 'video' && styles.activeNavItem]}>
-          <Icon name={activeTab === 'video' ? "play-circle" : "play-circle-outline"} size={scale(24)} color={activeTab === 'video' ? Colors.facebook : Colors.textSecondary} />
+        <TouchableOpacity style={[styles.navItem, activeTab === 'video' && [styles.activeNavItem, { borderBottomColor: colors.primary }]]}>
+          <Icon name={activeTab === 'video' ? "play-circle" : "play-circle-outline"} size={scale(24)} color={iconColor('video')} />
         </TouchableOpacity>
-
+        
         <TouchableOpacity 
-            style={[styles.navItem, activeTab === 'friends' && styles.activeNavItem]}
+            style={[styles.navItem, activeTab === 'friends' && [styles.activeNavItem, { borderBottomColor: colors.primary }]]}
             onPress={() => navigation.navigate('Friends')}
         >
-          <Icon name={activeTab === 'friends' ? "people" : "people-outline"} size={scale(24)} color={activeTab === 'friends' ? Colors.facebook : Colors.textSecondary} />
+          <Icon name={activeTab === 'friends' ? "people" : "people-outline"} size={scale(24)} color={iconColor('friends')} />
         </TouchableOpacity>
 
-        <TouchableOpacity style={[styles.navItem, activeTab === 'marketplace' && styles.activeNavItem]}>
-          <Icon name={activeTab === 'marketplace' ? "storefront" : "storefront-outline"} size={scale(24)} color={activeTab === 'marketplace' ? Colors.facebook : Colors.textSecondary} />
+        <TouchableOpacity style={[styles.navItem, activeTab === 'marketplace' && [styles.activeNavItem, { borderBottomColor: colors.primary }]]}>
+          <Icon name={activeTab === 'marketplace' ? "storefront" : "storefront-outline"} size={scale(24)} color={iconColor('marketplace')} />
         </TouchableOpacity>
 
         <TouchableOpacity 
-          style={[styles.navItem, activeTab === 'notifications' && styles.activeNavItem]}
+          style={[styles.navItem, activeTab === 'notifications' && [styles.activeNavItem, { borderBottomColor: colors.primary }]]}
           onPress={() => navigation.navigate('Notifications')}
         >
-          <Icon name={activeTab === 'notifications' ? "notifications" : "notifications-outline"} size={scale(24)} color={activeTab === 'notifications' ? Colors.facebook : Colors.textSecondary} />
+          <Icon name={activeTab === 'notifications' ? "notifications" : "notifications-outline"} size={scale(24)} color={iconColor('notifications')} />
           {activeTab !== 'notifications' && (
-            <View style={styles.navBadge}>
+            <View style={[styles.navBadge, { borderColor: colors.surface }]}>
                 <Text style={styles.badgeText}>9</Text>
             </View>
           )}
         </TouchableOpacity>
 
-        <TouchableOpacity style={[styles.navItem, activeTab === 'menu' && styles.activeNavItem]}>
-          <Avatar uri={user?.photoURL} size={scale(24)} style={{ opacity: activeTab === 'menu' ? 1 : 0.6 }} />
+        <TouchableOpacity style={[styles.navItem, activeTab === 'menu' && [styles.activeNavItem, { borderBottomColor: colors.primary }]]} onPress={() => navigation.navigate('PrivacySettings')}>
+          <Avatar 
+                uri={user?.photoURL} 
+                size={24} 
+                style={{ opacity: activeTab === 'menu' ? 1 : 0.6 }} 
+          />
         </TouchableOpacity>
       </View>
     </View>
@@ -81,8 +90,8 @@ export const FeedHeader: React.FC<FeedHeaderProps> = ({ activeTab = 'home', hide
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: Colors.white,
     zIndex: 10,
+    paddingTop: verticalScale(10),
   },
   topRow: {
     flexDirection: 'row',
@@ -94,14 +103,12 @@ const styles = StyleSheet.create({
   logo: {
     fontSize: scale(32),
     fontWeight: 'bold',
-    color: Colors.facebook,
     letterSpacing: -1.5,
   },
   rightIcons: {
     flexDirection: 'row',
   },
   iconButton: {
-    backgroundColor: '#F0F2F5',
     width: scale(36),
     height: scale(36),
     borderRadius: scale(18),
@@ -113,24 +120,22 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -5,
     right: -5,
-    backgroundColor: Colors.error,
+    backgroundColor: '#E41E3F',
     borderRadius: scale(10),
     minWidth: scale(18),
     height: scale(18),
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: Colors.white,
   },
   badgeText: {
-    color: Colors.white,
+    color: '#FFFFFF',
     fontSize: scale(10),
     fontWeight: 'bold',
   },
   navRow: {
     flexDirection: 'row',
     borderBottomWidth: 1,
-    borderBottomColor: '#E4E6EB',
   },
   navItem: {
     flex: 1,
@@ -139,19 +144,17 @@ const styles = StyleSheet.create({
   },
   activeNavItem: {
     borderBottomWidth: 3,
-    borderBottomColor: Colors.facebook,
   },
   navBadge: {
     position: 'absolute',
     top: 5,
     right: scale(10),
-    backgroundColor: Colors.error,
+    backgroundColor: '#E41E3F',
     borderRadius: scale(8),
     minWidth: scale(16),
     height: scale(16),
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1.5,
-    borderColor: Colors.white,
   },
 });

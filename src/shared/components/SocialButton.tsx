@@ -6,9 +6,9 @@ import {
     View,
     ViewStyle,
 } from 'react-native';
-import { Colors } from '../theme/colors';
 import Icon from 'react-native-vector-icons/Ionicons';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
+import { useTheme } from '../theme/ThemeProvider';
 
 interface SocialButtonProps {
     title: string;
@@ -23,17 +23,19 @@ export const SocialButton: React.FC<SocialButtonProps & { style?: ViewStyle }> =
     type,
     style,
 }) => {
+    const { colors } = useTheme();
+
     const getButtonStyle = (): ViewStyle => {
-        let backgroundColor = Colors.apple;
+        let backgroundColor = colors.apple;
         switch (type) {
             case 'apple':
-                backgroundColor = Colors.apple;
+                backgroundColor = colors.apple;
                 break;
             case 'facebook':
-                backgroundColor = Colors.facebook;
+                backgroundColor = colors.facebook;
                 break;
             case 'google':
-                backgroundColor = Colors.google;
+                backgroundColor = colors.google;
                 break;
         }
         return { ...styles.button, backgroundColor, ...style };
@@ -42,7 +44,7 @@ export const SocialButton: React.FC<SocialButtonProps & { style?: ViewStyle }> =
     const renderIcon = () => {
         switch (type) {
             case 'apple':
-                return <Icon name="logo-apple" size={20} color="#FFF" />;
+                return <Icon name="logo-apple" size={20} color={type === 'apple' && colors.apple === '#FFFFFF' ? '#000' : '#FFF'} />;
             case 'facebook':
                 return <FontAwesome name="facebook" size={20} color="#FFF" />;
             case 'google':
@@ -60,7 +62,7 @@ export const SocialButton: React.FC<SocialButtonProps & { style?: ViewStyle }> =
             <View style={styles.iconContainer}>
                 {renderIcon()}
             </View>
-            <Text style={styles.title}>{title}</Text>
+            <Text style={[styles.title, { color: type === 'apple' && colors.apple === '#FFFFFF' ? '#000' : '#FFF' }]}>{title}</Text>
         </TouchableOpacity>
     );
 };
@@ -88,7 +90,6 @@ const styles = StyleSheet.create({
         marginRight: 10,
     },
     title: {
-        color: '#FFF',
         fontSize: 16,
         fontWeight: '600',
         flex: 1,
@@ -96,4 +97,3 @@ const styles = StyleSheet.create({
         marginRight: 40, // To balance the icon width
     },
 });
-

@@ -1,7 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, Pressable, Alert } from 'react-native';
+import { View, Text, StyleSheet, Image, TouchableOpacity, Pressable } from 'react-native';
 import Video from 'react-native-video';
-import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
 import { FeedPost as FeedPostModel, User } from '../models/FeedModels';
 import { PostHeader } from './PostHeader';
@@ -11,12 +10,14 @@ import { CommentModal } from './CommentModal';
 import { SharedPostEmbed } from './SharedPostEmbed';
 import { authService } from '../../../shared/services/AuthService';
 import { useNavigation } from '@react-navigation/native';
+import { useTheme } from '../../../shared/theme/ThemeProvider';
 
 interface FeedPostProps {
   post: FeedPostModel;
 }
 
 export const FeedPost: React.FC<FeedPostProps> = ({ post }) => {
+  const { colors } = useTheme();
   const navigation = useNavigation<any>();
   const [isCommentModalVisible, setCommentModalVisible] = React.useState(false);
   const firebaseUser = authService.getCurrentUser();
@@ -28,7 +29,7 @@ export const FeedPost: React.FC<FeedPostProps> = ({ post }) => {
   } : undefined;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.surface }]}>
       <View style={styles.contentContainer}>
         <TouchableOpacity 
           activeOpacity={0.9} 
@@ -43,7 +44,7 @@ export const FeedPost: React.FC<FeedPostProps> = ({ post }) => {
           />
           
           <View style={styles.contentSection}>
-            <Text style={styles.contentText}>{post.content}</Text>
+            <Text style={[styles.contentText, { color: colors.textTitle }]}>{post.content}</Text>
             {post.sharedPost && (
               <SharedPostEmbed 
                 post={post.sharedPost} 
@@ -60,7 +61,7 @@ export const FeedPost: React.FC<FeedPostProps> = ({ post }) => {
             }}
             style={({ pressed }) => [
               styles.mediaPressable,
-              { opacity: pressed ? 0.9 : 1 }
+              { opacity: pressed ? 0.9 : 1, backgroundColor: colors.divider }
             ]}
           >
             <View pointerEvents="none">
@@ -114,7 +115,6 @@ export const FeedPost: React.FC<FeedPostProps> = ({ post }) => {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: Colors.white,
     marginBottom: verticalScale(8),
     overflow: 'visible',
     zIndex: 1,
@@ -125,7 +125,6 @@ const styles = StyleSheet.create({
   },
   contentText: {
     fontSize: scale(15),
-    color: Colors.black,
     lineHeight: scale(20),
   },
   mediaImage: {
@@ -138,7 +137,6 @@ const styles = StyleSheet.create({
     width: '100%',
     height: scale(300),
     overflow: 'hidden',
-    backgroundColor: '#000',
     zIndex: 999,
   },
 });

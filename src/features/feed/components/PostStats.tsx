@@ -1,13 +1,9 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import Icon from 'react-native-vector-icons/Ionicons';
-import { Image } from 'react-native';
-import { Colors } from '../../../shared/theme/colors';
+import { View, Text, StyleSheet, Image } from 'react-native';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
 import { Images } from '../../../assets/images';
-
 import { PostReaction, ReactionType } from '../models/FeedModels';
-
+import { useTheme } from '../../../shared/theme/ThemeProvider';
 
 interface PostStatsProps {
   reactionSummary: string;
@@ -32,6 +28,7 @@ export const PostStats: React.FC<PostStatsProps> = ({
   sharesCount = 0,
   reactions = [] 
 }) => {
+  const { colors } = useTheme();
   const hasReactions = reactions && reactions.length > 0;
 
   return (
@@ -47,7 +44,11 @@ export const PostStats: React.FC<PostStatsProps> = ({
                     key={reaction.type} 
                     style={[
                       styles.reactionCircle, 
-                      { zIndex: 10 - index, marginLeft: index > 0 ? scale(-4) : 0 }
+                      { 
+                        zIndex: 10 - index, 
+                        marginLeft: index > 0 ? scale(-4) : 0,
+                        borderColor: colors.surface
+                      }
                     ]}
                   >
                     <Image source={config.icon} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
@@ -56,18 +57,18 @@ export const PostStats: React.FC<PostStatsProps> = ({
               })}
             </View>
 
-            <Text style={styles.summaryText}>{reactionSummary}</Text>
+            <Text style={[styles.summaryText, { color: colors.textSecondary }]}>{reactionSummary}</Text>
           </>
         ) : (
-          <Text style={styles.noReactionText}>Be the first to react</Text>
+          <Text style={[styles.noReactionText, { color: colors.textSecondary }]}>Be the first to react</Text>
         )}
       </View>
       <View style={styles.rightSection}>
         {commentsCount > 0 && (
-          <Text style={styles.summaryText}>{commentsCount} {commentsCount === 1 ? 'Comment' : 'Comments'}</Text>
+          <Text style={[styles.summaryText, { color: colors.textSecondary }]}>{commentsCount} {commentsCount === 1 ? 'Comment' : 'Comments'}</Text>
         )}
         {sharesCount > 0 && (
-          <Text style={[styles.summaryText, { marginLeft: scale(8) }]}>
+          <Text style={[styles.summaryText, { color: colors.textSecondary, marginLeft: scale(8) }]}>
             {sharesCount} {sharesCount === 1 ? 'Share' : 'Shares'}
           </Text>
         )}
@@ -103,15 +104,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1.5,
-    borderColor: Colors.white,
   },
   summaryText: {
     fontSize: scale(13),
-    color: Colors.textSecondary,
   },
   noReactionText: {
     fontSize: scale(13),
-    color: Colors.textSecondary,
     fontStyle: 'italic',
   },
 });

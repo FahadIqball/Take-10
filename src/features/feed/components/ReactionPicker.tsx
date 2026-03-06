@@ -5,16 +5,15 @@ import {
   Animated,
   Text,
   Dimensions,
-  Image,
 } from 'react-native';
 import {
   Gesture,
   GestureDetector,
 } from 'react-native-gesture-handler';
-import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
 import { ReactionType } from '../models/FeedModels';
 import { Images } from '../../../assets/images';
+import { useTheme } from '../../../shared/theme/ThemeProvider';
 
 const SCREEN_W = Dimensions.get('window').width;
 
@@ -49,6 +48,7 @@ export const ReactionPicker: React.FC<Props> = ({
   onHintChange,
   children,
 }) => {
+  const { colors, isDark } = useTheme();
   /* ── state ─────────────────────── */
   const [visible, setVisible]     = useState(false);
   const [hoveredIdx, setHovered]  = useState<number | null>(null);
@@ -122,7 +122,6 @@ export const ReactionPicker: React.FC<Props> = ({
   const nearCard = (absX: number, absY: number): boolean => {
     const { y: wy } = wLayout.current;
     const ct = wy + cardTopOffset;
-    const cb = ct + CARD_H;
     const m  = scale(20);
     // Also check the hint area below the card (roughly down to the wrapper)
     return absY >= ct - m && absY <= wy + wLayout.current.h + m &&
@@ -222,6 +221,8 @@ export const ReactionPicker: React.FC<Props> = ({
                 left: cardLeft,
                 opacity: fade,
                 transform: [{ translateY: slideY }],
+                backgroundColor: isDark ? colors.background : colors.surface,
+                shadowColor: colors.textTitle,
               },
             ]}
             pointerEvents="none"
@@ -229,8 +230,8 @@ export const ReactionPicker: React.FC<Props> = ({
             {REACTIONS.map((r, i) => (
               <View key={r.type} style={styles.slot}>
                 {hoveredIdx === i && (
-                  <View style={styles.label}>
-                    <Text style={styles.labelTxt}>{r.label}</Text>
+                  <View style={[styles.label, { backgroundColor: isDark ? colors.divider : 'rgba(0,0,0,0.78)' }]}>
+                    <Text style={[styles.labelTxt, { color: isDark ? colors.textTitle : '#fff' }]}>{r.label}</Text>
                   </View>
                 )}
                 <Animated.Image
@@ -265,10 +266,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: H_PAD,
-    backgroundColor: '#fff',
     borderRadius: scale(36),
-    elevation: 16,
-    shadowColor: '#000',
+    elevation: 8,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.22,
     shadowRadius: 10,
@@ -288,7 +287,6 @@ const styles = StyleSheet.create({
   label: {
     position: 'absolute',
     bottom: ICON_SZ + scale(4),
-    backgroundColor: 'rgba(0,0,0,0.78)',
     paddingHorizontal: scale(8),
     paddingVertical: scale(3),
     borderRadius: scale(12),
@@ -296,7 +294,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   labelTxt: {
-    color: '#fff',
     fontSize: scale(10),
     fontWeight: '700',
   },

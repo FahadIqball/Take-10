@@ -1,18 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, FlatList, StatusBar, ActivityIndicator, Text } from 'react-native';
+import { View, StyleSheet, FlatList, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Colors } from '../../../shared/theme/colors';
+import { Typography } from '../../../shared/components/Typography';
 import { feedService } from '../../../shared/services/FeedService';
 import { FeedHeader } from '../components/FeedHeader';
 import { CreatePostCard } from '../components/CreatePostCard';
 import { StoryHighlights } from '../components/StoryHighlights';
 import { FeedPost } from '../components/FeedPost';
 import { FeedPost as FeedPostType } from '../models/FeedModels';
-
 import Icon from 'react-native-vector-icons/Ionicons';
 import { scale } from '../../../shared/utils/scaling';
+import { useTheme } from '../../../shared/theme/ThemeProvider';
 
 export const FeedScreen: React.FC = () => {
+  const { colors } = useTheme();
   const [posts, setPosts] = useState<FeedPostType[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -36,7 +37,7 @@ export const FeedScreen: React.FC = () => {
     if (loading) {
       return (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={Colors.facebook} />
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
       );
     }
@@ -44,19 +45,18 @@ export const FeedScreen: React.FC = () => {
     return (
       <View style={styles.emptyContainer}>
         <View style={styles.emptyIconContainer}>
-          <Icon name="newspaper-outline" size={scale(60)} color="#8a8d91" />
+          <Icon name="newspaper-outline" size={scale(60)} color={colors.textSecondary} />
         </View>
-        <Text style={styles.emptyTitle}>No Posts Available</Text>
-        <Text style={styles.emptySubtitle}>
+        <Typography variant="h3" color={colors.textTitle} style={styles.emptyTitle}>No Posts Available</Typography>
+        <Typography variant="body2" color={colors.textSecondary} style={styles.emptySubtitle}>
           When your friends or people you follow post, you'll see them here.
-        </Text>
+        </Typography>
       </View>
     );
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar backgroundColor={Colors.white} barStyle="dark-content" />
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <FeedHeader />
       <FlatList
         data={posts}
@@ -74,7 +74,6 @@ export const FeedScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#ebedf0', // Facebook light gray background
   },
   listContent: {
     paddingBottom: 20,
@@ -95,14 +94,9 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   emptyTitle: {
-    fontSize: scale(18),
-    fontWeight: '700',
-    color: '#050505',
     marginBottom: 8,
   },
   emptySubtitle: {
-    fontSize: scale(14),
-    color: '#65676b',
     textAlign: 'center',
     lineHeight: 20,
   },

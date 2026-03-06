@@ -5,12 +5,11 @@ import {
   StyleSheet,
   FlatList,
   TouchableOpacity,
-  StatusBar,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
-import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
 import { Avatar } from '../../../shared/components/Avatar';
 import { authService } from '../../../shared/services/AuthService';
@@ -18,52 +17,55 @@ import { notificationService } from '../../../shared/services/NotificationServic
 import { AppNotification, NotificationType } from '../models/NotificationModels';
 import { useNavigation } from '@react-navigation/native';
 import { FeedHeader } from '../../feed/components/FeedHeader';
-
-const getNotificationIcon = (type: NotificationType, metadata: any) => {
-  if (metadata?.welcome) return { lib: 'material', name: 'account-group', color: '#1877F2' };
-
-  switch (type) {
-    case 'group_change':
-      return { lib: 'material', name: 'account-group', color: '#1877F2' };
-    case 'event':
-      return { lib: 'material', name: 'calendar-edit', color: '#F02849' };
-    case 'marketplace':
-      return { lib: 'material', name: 'storefront', color: '#45B18E' };
-    case 'comment':
-      return { lib: 'material', name: 'chat', color: '#45B18E' };
-    case 'tag':
-      return { lib: 'material', name: 'account-tag', color: '#1877F2' };
-    case 'post':
-      return { lib: 'material', name: 'play-circle', color: '#1877F2' };
-    case 'react':
-      return { lib: 'material', name: 'thumb-up', color: '#1877F2' };
-    case 'friend_request':
-      return { lib: 'material', name: 'account-plus', color: '#1877F2' };
-    default:
-      return { lib: 'material', name: 'bell', color: '#65676B' };
-  }
-};
-
-const formatTimeShort = (timestamp: any) => {
-    const date = typeof timestamp === 'number' ? new Date(timestamp) : new Date(timestamp);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffSec = Math.floor(diffMs / 1000);
-    const diffMin = Math.floor(diffSec / 60);
-    const diffHour = Math.floor(diffMin / 60);
-    const diffDays = Math.floor(diffHour / 24);
-
-    if (diffSec < 60) return 'now';
-    if (diffMin < 60) return `${diffMin}m`;
-    if (diffHour < 24) return `${diffHour}h`;
-    return `${diffDays}d`;
-};
+import { useTheme } from '../../../shared/theme/ThemeProvider';
+import { Typography } from '../../../shared/components/Typography';
 
 export const NotificationsScreen: React.FC = () => {
+  const { colors, isDark } = useTheme();
   const navigation = useNavigation<any>();
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const user = authService.getCurrentUser();
+
+  const getNotificationIcon = (type: NotificationType, metadata: any) => {
+    if (metadata?.welcome) return { lib: 'material', name: 'account-group', color: colors.primary };
+  
+    switch (type) {
+      case 'group_change':
+        return { lib: 'material', name: 'account-group', color: colors.primary };
+      case 'event':
+        return { lib: 'material', name: 'calendar-edit', color: colors.error };
+      case 'marketplace':
+        return { lib: 'material', name: 'storefront', color: colors.success };
+      case 'comment':
+        return { lib: 'material', name: 'chat', color: colors.success };
+      case 'tag':
+        return { lib: 'material', name: 'account-tag', color: colors.primary };
+      case 'post':
+        return { lib: 'material', name: 'play-circle', color: colors.primary };
+      case 'react':
+        return { lib: 'material', name: 'thumb-up', color: colors.primary };
+      case 'friend_request':
+        return { lib: 'material', name: 'account-plus', color: colors.primary };
+      default:
+        return { lib: 'material', name: 'bell', color: colors.textSecondary };
+    }
+  };
+
+  const formatTimeShort = (timestamp: any) => {
+      const date = typeof timestamp === 'number' ? new Date(timestamp) : new Date(timestamp);
+      const now = new Date();
+      const diffMs = now.getTime() - date.getTime();
+      const diffSec = Math.floor(diffMs / 1000);
+      const diffMin = Math.floor(diffSec / 60);
+      const diffHour = Math.floor(diffMin / 60);
+      const diffDays = Math.floor(diffHour / 24);
+  
+      if (diffSec < 60) return 'now';
+      if (diffMin < 60) return `${diffMin}m`;
+      if (diffHour < 24) return `${diffHour}h`;
+      return `${diffDays}d`;
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -96,69 +98,69 @@ export const NotificationsScreen: React.FC = () => {
     
     return (
       <TouchableOpacity 
-        style={[styles.notificationItem, !item.isRead && styles.unreadNotification]}
+        style={[
+          styles.notificationItem, 
+          !item.isRead && { backgroundColor: colors.primary + '1A' } // 10% opacity blue for unread
+        ]}
         activeOpacity={0.7}
         onPress={() => handleNotificationPress(item)}
       >
         <View style={styles.avatarContainer}>
-          <Avatar uri={item.actorAvatar} size={scale(68)} style={styles.avatar} />
-          <View style={[styles.typeBadge, { backgroundColor: iconData.color }]}>
+          <Avatar uri={item.actorAvatar} size={68} />
+          <View style={[styles.typeBadge, { backgroundColor: iconData.color, borderColor: colors.surface }]}>
             {iconData.lib === 'material' ? (
-                <MaterialIcon name={iconData.name} size={scale(16)} color={Colors.white} />
+                <MaterialIcon name={iconData.name} size={scale(16)} color="#FFFFFF" />
             ) : (
-                <Icon name={iconData.name} size={scale(16)} color={Colors.white} />
+                <Icon name={iconData.name} size={scale(16)} color="#FFFFFF" />
             )}
           </View>
         </View>
 
         <View style={styles.contentContainer}>
-          <Text style={styles.contentText} numberOfLines={3}>
-            <Text style={styles.boldText}>{item.actorName}</Text>
+          <Text style={[styles.contentText, { color: colors.textTitle }]} numberOfLines={3}>
+            <Text style={[styles.boldText, { color: colors.textTitle }]}>{item.actorName}</Text>
             {item.type === 'group_change' && !item.metadata?.welcome ? (
-                <> changed the name of the group <Text style={styles.boldText}>{item.metadata?.groupName}</Text> to <Text style={styles.boldText}>{item.metadata?.newName}</Text>.</>
+                <> changed the name of the group <Text style={[styles.boldText, { color: colors.textTitle }]}>{item.metadata?.groupName}</Text> to <Text style={[styles.boldText, { color: colors.textTitle }]}>{item.metadata?.newName}</Text>.</>
             ) : item.type === 'marketplace' ? (
-                <> More listings like the one you viewed: <Text style={styles.boldText}>{item.metadata?.boldText}</Text></>
+                <> More listings like the one you viewed: <Text style={[styles.boldText, { color: colors.textTitle }]}>{item.metadata?.boldText}</Text></>
             ) : item.type === 'comment' ? (
-                <> commented on <Text style={styles.boldText}>{item.targetName || 'your'}</Text> post.</>
+                <> commented on <Text style={[styles.boldText, { color: colors.textTitle }]}>{item.targetName || 'your'}</Text> post.</>
             ) : item.type === 'tag' ? (
-                <> tagged you in a photo in <Text style={styles.boldText}>{item.targetName}</Text>.</>
+                <> tagged you in a photo in <Text style={[styles.boldText, { color: colors.textTitle }]}>{item.targetName}</Text>.</>
             ) : item.type === 'post' ? (
-                <> posted a new reel: <Text style={styles.boldText}>{item.targetName}</Text></>
+                <> posted a new reel: <Text style={[styles.boldText, { color: colors.textTitle }]}>{item.targetName}</Text></>
             ) : item.metadata?.welcome ? (
                 <Text> Now you can post, connect with other members and more.</Text>
             ) : (
                 <Text> {item.content}</Text>
             )}
           </Text>
-          <Text style={[styles.timestamp, !item.isRead && styles.unreadTimestamp]}>
+          <Text style={[styles.timestamp, { color: colors.textSecondary }, !item.isRead && { color: colors.primary, fontWeight: '600' }]}>
             {formatTimeShort(item.timestamp)}
           </Text>
         </View>
 
         <TouchableOpacity style={styles.moreButton}>
-          <MaterialIcon name="dots-horizontal" size={scale(24)} color="#65676B" />
+          <MaterialIcon name="dots-horizontal" size={scale(24)} color={colors.textSecondary} />
         </TouchableOpacity>
       </TouchableOpacity>
     );
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar backgroundColor={Colors.white} barStyle="dark-content" />
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.surface }]} edges={['top']}>
       
-      {/* Top Tab Navigation row */}
       <FeedHeader activeTab="notifications" hideSearchRow={true} />
 
-      {/* Secondary Notifications Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: colors.surface }]}>
         <View style={styles.headerLeft}>
            <TouchableOpacity onPress={() => navigation.openDrawer()} style={styles.menuButton}>
-              <Icon name="menu" size={scale(28)} color={Colors.black} />
+              <Icon name="menu" size={scale(28)} color={colors.textTitle} />
            </TouchableOpacity>
-           <Text style={styles.headerTitle}>Notifications</Text>
+           <Typography variant="title" color={colors.textTitle} style={styles.headerTitle}>Notifications</Typography>
         </View>
-        <TouchableOpacity style={styles.searchButton}>
-          <Icon name="search" size={scale(22)} color={Colors.black} />
+        <TouchableOpacity style={[styles.searchButton, { backgroundColor: colors.divider }]}>
+          <Icon name="search" size={scale(22)} color={colors.textTitle} />
         </TouchableOpacity>
       </View>
 
@@ -168,18 +170,20 @@ export const NotificationsScreen: React.FC = () => {
         renderItem={renderItem}
         ListHeaderComponent={() => notifications.length > 0 ? (
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Earlier</Text>
+            <Text style={[styles.sectionTitle, { color: colors.textTitle }]}>Earlier</Text>
           </View>
         ) : null}
         ListEmptyComponent={() => !loading ? (
           <View style={styles.emptyContainer}>
-            <View style={styles.emptyIconContainer}>
-               <Icon name="notifications-off-outline" size={scale(80)} color="#CED0D4" />
+            <View style={[styles.emptyIconContainer, { backgroundColor: colors.divider }]}>
+               <Icon name="notifications-off-outline" size={scale(80)} color={colors.textSecondary} />
             </View>
-            <Text style={styles.emptyTitle}>No notifications</Text>
-            <Text style={styles.emptySubtitle}>You'll see activity about your posts and friends here.</Text>
+            <Typography variant="h3" color={colors.textTitle}>No notifications</Typography>
+            <Typography variant="body2" color={colors.textSecondary} style={{ textAlign: 'center' }}>You'll see activity about your posts and friends here.</Typography>
           </View>
-        ) : null}
+        ) : (
+          <View style={{ marginTop: 40 }}><ActivityIndicator color={colors.primary} /></View>
+        )}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.listContent, notifications.length === 0 && { flex: 1 }]}
       />
@@ -190,7 +194,6 @@ export const NotificationsScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.white,
   },
   header: {
     flexDirection: 'row',
@@ -198,7 +201,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: scale(16),
     height: verticalScale(60),
-    backgroundColor: Colors.white,
   },
   headerLeft: {
       flexDirection: 'row',
@@ -208,16 +210,14 @@ const styles = StyleSheet.create({
       marginRight: scale(15),
   },
   headerTitle: {
-    fontSize: scale(28),
-    fontWeight: 'bold',
-    color: '#050505',
+    marginBottom: 0,
     letterSpacing: -0.8,
+    textAlign: 'left',
   },
   searchButton: {
     width: scale(36),
     height: scale(36),
     borderRadius: scale(18),
-    backgroundColor: '#F0F2F5',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -232,7 +232,6 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: scale(17),
     fontWeight: 'bold',
-    color: '#050505',
   },
   notificationItem: {
     flexDirection: 'row',
@@ -240,15 +239,9 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(12),
     alignItems: 'center',
   },
-  unreadNotification: {
-    backgroundColor: '#E7F3FF', 
-  },
   avatarContainer: {
     position: 'relative',
     marginRight: scale(12),
-  },
-  avatar: {
-    borderRadius: scale(34),
   },
   typeBadge: {
     position: 'absolute',
@@ -258,7 +251,6 @@ const styles = StyleSheet.create({
     height: scale(28),
     borderRadius: scale(14),
     borderWidth: 2,
-    borderColor: Colors.white,
     justifyContent: 'center',
     alignItems: 'center',
     elevation: 2,
@@ -274,20 +266,13 @@ const styles = StyleSheet.create({
   contentText: {
     fontSize: scale(15),
     lineHeight: scale(20),
-    color: '#050505',
   },
   boldText: {
     fontWeight: 'bold',
-    color: '#050505',
   },
   timestamp: {
     fontSize: scale(13),
-    color: '#65676B',
     marginTop: verticalScale(2),
-  },
-  unreadTimestamp: {
-    color: Colors.facebook,
-    fontWeight: '600',
   },
   moreButton: {
     padding: scale(5),
@@ -304,21 +289,8 @@ const styles = StyleSheet.create({
     width: scale(120),
     height: scale(120),
     borderRadius: scale(60),
-    backgroundColor: '#F0F2F5',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: verticalScale(20),
-  },
-  emptyTitle: {
-    fontSize: scale(20),
-    fontWeight: 'bold',
-    color: '#050505',
-    marginBottom: verticalScale(8),
-  },
-  emptySubtitle: {
-    fontSize: scale(15),
-    color: '#65676B',
-    textAlign: 'center',
-    lineHeight: scale(22),
   },
 });

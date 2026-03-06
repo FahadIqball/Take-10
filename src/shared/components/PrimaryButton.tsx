@@ -5,7 +5,7 @@ import {
     StyleSheet,
     ActivityIndicator
 } from 'react-native';
-import { Colors } from '../theme/colors';
+import { useTheme } from '../theme/ThemeProvider';
 
 interface PrimaryButtonProps {
     title: string;
@@ -20,10 +20,17 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
     style,
     loading = false
 }) => {
+    const { colors } = useTheme();
+
     return (
         <TouchableOpacity
             activeOpacity={0.8}
-            style={[styles.button, style, loading && { opacity: 0.7 }]}
+            style={[
+                styles.button, 
+                { backgroundColor: colors.primary, shadowColor: colors.primary },
+                style, 
+                loading && { opacity: 0.7 }
+            ]}
             onPress={onPress}
             disabled={loading}
         >
@@ -38,14 +45,11 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
 
 const styles = StyleSheet.create({
     button: {
-        backgroundColor: Colors.primary,
         borderRadius: 25,
         paddingVertical: 12,
         width: '100%',
         alignItems: 'center',
         marginVertical: 12,
-        marginHorizontal: 15,
-        shadowColor: Colors.primary,
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.3,
         shadowRadius: 5,

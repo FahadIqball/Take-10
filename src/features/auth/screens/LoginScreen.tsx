@@ -5,11 +5,8 @@ import {
     StyleSheet,
     SafeAreaView,
     TouchableOpacity,
-    KeyboardAvoidingView,
-    Platform,
     Image,
 } from 'react-native';
-import { Colors } from '../../../shared/theme/colors';
 import { SocialButton } from '../../../shared/components/SocialButton';
 import { CustomInput } from '../../../shared/components/CustomInput';
 import { PrimaryButton } from '../../../shared/components/PrimaryButton';
@@ -20,8 +17,10 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../navigation/navigation';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
+import { useTheme } from '../../../shared/theme/ThemeProvider';
 
 export const LoginScreen: React.FC = () => {
+    const { colors } = useTheme();
     const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
     const [email, setEmail] = React.useState('');
     const [password, setPassword] = React.useState('');
@@ -46,7 +45,7 @@ export const LoginScreen: React.FC = () => {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
             <KeyboardAwareScrollView
                 contentContainerStyle={styles.scrollContent}
                 enableOnAndroid={true}
@@ -57,8 +56,8 @@ export const LoginScreen: React.FC = () => {
             >
                 {/* Header Container */}
                 <View style={styles.topContainer}>
-                    <TouchableOpacity style={styles.helpButton} onPress={() => navigation.navigate('Help')}>
-                        <Text style={styles.helpIcon}>?</Text>
+                    <TouchableOpacity style={[styles.helpButton, { borderColor: colors.textSecondary + '80' }]} onPress={() => navigation.navigate('Help')}>
+                        <Text style={[styles.helpIcon, { color: colors.textTitle }]}>?</Text>
                     </TouchableOpacity>
 
                     <View style={styles.logoContainer}>
@@ -67,7 +66,7 @@ export const LoginScreen: React.FC = () => {
                             style={styles.logo}
                             resizeMode="contain"
                         />
-                        <Text style={styles.tagline}>PLAY AND WIN 10,000$ Trivia</Text>
+                        <Text style={[styles.tagline, { color: colors.textSecondary }]}>PLAY AND WIN 10,000$ Trivia</Text>
                     </View>
                 </View>
 
@@ -96,7 +95,7 @@ export const LoginScreen: React.FC = () => {
                     </View>
 
                     {/* Divider */}
-                    <View style={styles.dividerLine} />
+                    <View style={[styles.dividerLine, { borderColor: colors.textTitle + '80' }]} />
 
                     {/* Form Input Section */}
                     <View style={styles.formContainer}>
@@ -127,10 +126,10 @@ export const LoginScreen: React.FC = () => {
 
                         <View style={styles.footerLinks}>
                             <TouchableOpacity onPress={() => navigation.navigate('Help')}>
-                                <Text style={styles.linkText}>Need Help?</Text>
+                                <Text style={[styles.linkText, { color: colors.textTitle }]}>Need Help?</Text>
                             </TouchableOpacity>
                             <TouchableOpacity onPress={() => navigation.navigate('SignUp')}>
-                                <Text style={styles.createAccountText}>Create New Account</Text>
+                                <Text style={[styles.createAccountText, { color: colors.primary }]}>Create New Account</Text>
                             </TouchableOpacity>
                         </View>
                     </View>
@@ -139,9 +138,9 @@ export const LoginScreen: React.FC = () => {
                 {/* Bottom Section */}
                 <View style={styles.bottomContainer}>
                     <TouchableOpacity style={styles.guestLinkContainer}>
-                        <Text style={styles.guestLinkText}>Continue as a Guest</Text>
+                        <Text style={[styles.guestLinkText, { color: colors.primary }]}>Continue as a Guest</Text>
                     </TouchableOpacity>
-                    <Text style={styles.versionText}>Version 1.3.0</Text>
+                    <Text style={[styles.versionText, { color: colors.textSecondary }]}>Version 1.3.0</Text>
                 </View>
             </KeyboardAwareScrollView>
         </SafeAreaView>
@@ -151,7 +150,6 @@ export const LoginScreen: React.FC = () => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: Colors.background,
     },
     scrollContent: {
         flexGrow: 1,
@@ -168,12 +166,10 @@ const styles = StyleSheet.create({
         height: scale(36),
         borderRadius: scale(18),
         borderWidth: 2,
-        borderColor: 'rgba(255, 255, 255, 0.5)',
         justifyContent: 'center',
         alignItems: 'center',
     },
     helpIcon: {
-        color: '#FFF',
         fontSize: scale(20),
         fontWeight: 'bold',
     },
@@ -188,7 +184,6 @@ const styles = StyleSheet.create({
     },
     tagline: {
         fontSize: scale(15),
-        color: '#8E9AAF',
         fontWeight: '900',
         marginTop: verticalScale(5),
         letterSpacing: 0.5,
@@ -211,9 +206,7 @@ const styles = StyleSheet.create({
         width: '100%',
         height: 1,
         marginVertical: verticalScale(25),
-        opacity: 0.5,
         borderWidth: 1,
-        borderColor: '#FFF',
         borderStyle: 'dashed',
         borderRadius: 1,
     },
@@ -240,12 +233,10 @@ const styles = StyleSheet.create({
         marginTop: verticalScale(12),
     },
     linkText: {
-        color: '#FFF',
         fontSize: scale(14),
         fontWeight: 'bold',
     },
     createAccountText: {
-        color: '#26D46C',
         fontSize: scale(14),
         fontWeight: 'bold',
     },
@@ -257,13 +248,11 @@ const styles = StyleSheet.create({
         marginBottom: verticalScale(15),
     },
     guestLinkText: {
-        color: '#FFF',
         fontSize: scale(16),
         fontWeight: 'bold',
         textDecorationLine: 'underline',
     },
     versionText: {
-        color: 'rgba(255, 255, 255, 0.5)',
         fontSize: scale(12),
         width: '100%',
         textAlign: 'right',

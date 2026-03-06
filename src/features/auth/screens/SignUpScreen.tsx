@@ -4,12 +4,8 @@ import {
     Text,
     StyleSheet,
     SafeAreaView,
-    Platform,
-    KeyboardAvoidingView,
-    ScrollView,
 } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
-import { Colors } from '../../../shared/theme/colors';
 import { CustomInput } from '../../../shared/components/CustomInput';
 import { PrimaryButton } from '../../../shared/components/PrimaryButton';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
@@ -20,8 +16,10 @@ import { PageTitle } from '../../../shared/components/Typography';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../navigation/navigation';
+import { useTheme } from '../../../shared/theme/ThemeProvider';
 
 export const SignUpScreen: React.FC = () => {
+    const { colors } = useTheme();
     const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
     const [modalVisible, setModalVisible] = React.useState(false);
     const [userName, setUserName] = React.useState('');
@@ -48,7 +46,7 @@ export const SignUpScreen: React.FC = () => {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
             <KeyboardAwareScrollView
                 contentContainerStyle={styles.scrollContent}
                 enableOnAndroid={true}
@@ -95,16 +93,16 @@ export const SignUpScreen: React.FC = () => {
                     </View>
 
                     <View style={styles.termsContainer}>
-                        <Text style={styles.termsText}>
+                        <Text style={[styles.termsText, { color: colors.textSecondary }]}>
                             By Clicking On Sign Up Button I Accept the{' '}
                             <Text
-                                style={styles.linkText}
+                                style={[styles.linkText, { color: colors.primary }]}
                                 onPress={() => setModalVisible(true)}
                             >
                                 Terms
                             </Text> &{' '}
                             <Text
-                                style={styles.linkText}
+                                style={[styles.linkText, { color: colors.primary }]}
                                 onPress={() => setModalVisible(true)}
                             >
                                 Conditions.
@@ -134,7 +132,6 @@ export const SignUpScreen: React.FC = () => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: Colors.background,
     },
     scrollContent: {
         flexGrow: 1,
@@ -161,13 +158,11 @@ const styles = StyleSheet.create({
     },
     termsText: {
         fontSize: scale(13),
-        color: '#8E9AAF',
         textAlign: 'left',
         lineHeight: scale(18),
         fontWeight: '500',
     },
     linkText: {
-        color: '#26D46C',
         fontWeight: 'bold',
         textDecorationLine: 'underline',
     },
@@ -180,6 +175,5 @@ const styles = StyleSheet.create({
         width: '100%',
         height: verticalScale(52),
         marginHorizontal: 0,
-        backgroundColor: '#26D46C',
     },
 });

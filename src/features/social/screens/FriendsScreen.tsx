@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { StyleSheet, View, FlatList, TextInput, TouchableOpacity, Text, ScrollView, ActivityIndicator, StatusBar, Modal } from 'react-native';
+import { StyleSheet, View, FlatList, TextInput, TouchableOpacity, Text, ScrollView, ActivityIndicator, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Colors } from '../../../shared/theme/colors';
 import { socialService } from '../../../shared/services/SocialService';
 import { Avatar } from '../../../shared/components/Avatar';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -10,8 +9,10 @@ import { scale, verticalScale } from '../../../shared/utils/scaling';
 import { MutualFriendAvatars } from '../components/MutualFriendAvatars';
 import { FeedHeader } from '../../feed/components/FeedHeader';
 import { Typography } from '../../../shared/components/Typography';
+import { useTheme } from '../../../shared/theme/ThemeProvider';
 
 export const FriendsScreen = ({ navigation }: any) => {
+  const { colors, isDark } = useTheme();
   const [activeTab, setActiveTab] = useState<'suggestions' | 'friends'>('friends');
   const [friends, setFriends] = useState<any[]>([]);
   const [requests, setRequests] = useState<any[]>([]);
@@ -106,14 +107,14 @@ export const FriendsScreen = ({ navigation }: any) => {
       <Avatar uri={item.senderPhoto} size={90} />
       <View style={styles.requestContent}>
         <View style={styles.requestHeader}>
-          <Text style={styles.requestName} numberOfLines={1}>{item.senderName}</Text>
-          <Text style={styles.requestTime}>Active</Text>
+          <Text style={[styles.requestName, { color: colors.textTitle }]} numberOfLines={1}>{item.senderName}</Text>
+          <Text style={[styles.requestTime, { color: colors.textSecondary }]}>Active</Text>
         </View>
         
         {item.mutualCount > 0 && (
           <View style={styles.mutualRow}>
             <MutualFriendAvatars photos={item.mutualPhotos} count={item.mutualCount} />
-            <Text style={styles.mutualText}>
+            <Text style={[styles.mutualText, { color: colors.textSecondary }]}>
               {item.mutualCount} mutual friend{item.mutualCount > 1 ? 's' : ''}
             </Text>
           </View>
@@ -121,16 +122,16 @@ export const FriendsScreen = ({ navigation }: any) => {
 
         <View style={styles.requestButtons}>
           <TouchableOpacity 
-            style={[styles.button, styles.confirmButton]} 
+            style={[styles.button, styles.confirmButton, { backgroundColor: colors.primary }]} 
             onPress={() => handleConfirm(item.uid)}
           >
             <Text style={styles.confirmButtonText}>Confirm</Text>
           </TouchableOpacity>
           <TouchableOpacity 
-            style={[styles.button, styles.deleteButton]} 
+            style={[styles.button, styles.deleteButton, { backgroundColor: colors.divider }]} 
             onPress={() => handleDelete(item.uid)}
           >
-            <Text style={styles.deleteButtonText}>Delete</Text>
+            <Text style={[styles.deleteButtonText, { color: colors.textTitle }]}>Delete</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -141,12 +142,12 @@ export const FriendsScreen = ({ navigation }: any) => {
     <View style={styles.requestItem}>
       <Avatar uri={item.photoURL} size={90} />
       <View style={styles.requestContent}>
-        <Text style={styles.requestName}>{item.displayName}</Text>
+        <Text style={[styles.requestName, { color: colors.textTitle }]}>{item.displayName}</Text>
         
         <View style={styles.mutualRow}>
           <MutualFriendAvatars photos={item.mutualPhotos} count={item.mutualCount} />
           {item.mutualCount > 0 && (
-            <Text style={styles.mutualText}>
+            <Text style={[styles.mutualText, { color: colors.textSecondary }]}>
               {item.mutualCount} mutual friend{item.mutualCount > 1 ? 's' : ''}
             </Text>
           )}
@@ -154,16 +155,16 @@ export const FriendsScreen = ({ navigation }: any) => {
 
         <View style={styles.requestButtons}>
           <TouchableOpacity 
-            style={[styles.button, styles.confirmButton]} 
+            style={[styles.button, styles.confirmButton, { backgroundColor: colors.primary }]} 
             onPress={() => handleAddFriend(item.uid)}
           >
             <Text style={styles.confirmButtonText}>Add Friend</Text>
           </TouchableOpacity>
           <TouchableOpacity 
-            style={[styles.button, styles.deleteButton]}
+            style={[styles.button, styles.deleteButton, { backgroundColor: colors.divider }]}
             onPress={() => setSuggestions(prev => prev.filter(s => s.uid !== item.uid))}
           >
-            <Text style={styles.deleteButtonText}>Remove</Text>
+            <Text style={[styles.deleteButtonText, { color: colors.textTitle }]}>Remove</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -197,19 +198,19 @@ export const FriendsScreen = ({ navigation }: any) => {
           }}
         />
         <View style={styles.friendListContent}>
-          <Text style={styles.friendListName}>{item.displayName}</Text>
-          <Text style={styles.friendListMutual}>{item.mutualCount} mutual friends</Text>
+          <Text style={[styles.friendListName, { color: colors.textTitle }]}>{item.displayName}</Text>
+          <Text style={[styles.friendListMutual, { color: colors.textSecondary }]}>{item.mutualCount} mutual friends</Text>
         </View>
         
         <View style={styles.friendListActions}>
           <TouchableOpacity 
-            style={styles.chatIconBtn}
+            style={[styles.chatIconBtn, { backgroundColor: colors.divider }]}
             onPress={() => navigation.navigate('DirectChat', { otherUserId: item.uid, otherUserName: item.displayName })}
           >
-            <MaterialIcon name="facebook-messenger" size={20} color="#000" />
+            <MaterialIcon name="facebook-messenger" size={20} color={colors.textTitle} />
           </TouchableOpacity>
           <TouchableOpacity style={styles.optionsIconBtn} onPress={() => openOptions(item)}>
-            <Icon name="ellipsis-horizontal" size={22} color="#65676B" />
+            <Icon name="ellipsis-horizontal" size={22} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
       </View>
@@ -220,16 +221,16 @@ export const FriendsScreen = ({ navigation }: any) => {
     <View style={styles.friendItem}>
       <Avatar uri={item.photoURL} size={60} />
       <View style={styles.friendContent}>
-        <Text style={styles.friendName}>{item.displayName}</Text>
-        <Text style={styles.subText}>{item.email}</Text>
+        <Text style={[styles.friendName, { color: colors.textTitle }]}>{item.displayName}</Text>
+        <Text style={[styles.subText, { color: colors.textSecondary }]}>{item.email}</Text>
       </View>
       {item.status === 'friends' ? (
-        <Icon name="person-check" size={24} color={Colors.success} />
+        <Icon name="person-check" size={24} color={colors.success} />
       ) : item.status === 'pending' ? (
-        <Text style={styles.statusText}>Sent</Text>
+        <Text style={[styles.statusText, { color: colors.primary }]}>Sent</Text>
       ) : (
-        <TouchableOpacity onPress={() => handleAddFriend(item.uid)} style={styles.addBtn}>
-          <Icon name="person-add" size={22} color="#1877F2" />
+        <TouchableOpacity onPress={() => handleAddFriend(item.uid)} style={[styles.addBtn, { backgroundColor: colors.divider }]}>
+          <Icon name="person-add" size={22} color={colors.primary} />
         </TouchableOpacity>
       )}
     </View>
@@ -238,64 +239,64 @@ export const FriendsScreen = ({ navigation }: any) => {
   const onlineFriends = friends.filter(f => f.presence?.status === 'online');
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar backgroundColor={Colors.white} barStyle="dark-content" />
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.surface }]} edges={['top']}>
       
       <FeedHeader activeTab="friends" hideSearchRow={true} />
 
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <TouchableOpacity onPress={() => navigation.openDrawer()} style={styles.backBtn}>
-             <Icon name="menu" size={scale(28)} color={Colors.black} />
+             <Icon name="menu" size={scale(28)} color={colors.textTitle} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Friends</Text>
+          <Typography variant="h3" color={colors.textTitle}>Friends</Typography>
         </View>
-        <TouchableOpacity style={styles.searchCircle} onPress={() => setSearchActive(prev => !prev)}>
-          <Icon name="search" size={scale(22)} color={Colors.black} />
+        <TouchableOpacity style={[styles.searchCircle, { backgroundColor: colors.divider }]} onPress={() => setSearchActive(prev => !prev)}>
+          <Icon name="search" size={scale(22)} color={colors.textTitle} />
         </TouchableOpacity>
       </View>
 
       {!searchActive && (
-        <View style={styles.tabContainer}>
+        <View style={[styles.tabContainer, { borderBottomColor: colors.divider }]}>
           <TouchableOpacity 
-            style={[styles.pill, activeTab === 'suggestions' && styles.activePill]}
+            style={[styles.pill, { backgroundColor: colors.divider }, activeTab === 'suggestions' && { backgroundColor: isDark ? colors.primary : '#E7F3FF' }]}
             onPress={() => setActiveTab('suggestions')}
           >
-            <Text style={[styles.pillText, activeTab === 'suggestions' && styles.activePillText]}>Suggestions</Text>
+            <Text style={[styles.pillText, { color: colors.textTitle }, activeTab === 'suggestions' && { color: isDark ? colors.white : colors.primary }]}>Suggestions</Text>
           </TouchableOpacity>
           <TouchableOpacity 
-            style={[styles.pill, activeTab === 'friends' && styles.activePill]}
+            style={[styles.pill, { backgroundColor: colors.divider }, activeTab === 'friends' && { backgroundColor: isDark ? colors.primary : '#E7F3FF' }]}
             onPress={() => setActiveTab('friends')}
           >
-            <Text style={[styles.pillText, activeTab === 'friends' && styles.activePillText]}>Your friends</Text>
+            <Text style={[styles.pillText, { color: colors.textTitle }, activeTab === 'friends' && { color: isDark ? colors.white : colors.primary }]}>Your friends</Text>
           </TouchableOpacity>
         </View>
       )}
 
       {searchActive && (
-        <View style={styles.searchBar}>
-          <Icon name="search" size={20} color="#65676B" style={styles.searchIcon} />
+        <View style={[styles.searchBar, { backgroundColor: colors.divider }]}>
+          <Icon name="search" size={20} color={colors.textSecondary} style={styles.searchIcon} />
           <TextInput 
-            style={styles.searchInput}
-            placeholder="Search characters by name or email..."
+            style={[styles.searchInput, { color: colors.textTitle }]}
+            placeholder="Search friends..."
+            placeholderTextColor={colors.textSecondary}
             value={searchQuery}
             onChangeText={handleSearch}
             autoFocus
           />
           {searchQuery !== '' && (
             <TouchableOpacity onPress={() => handleSearch('')}>
-              <Icon name="close-circle" size={20} color="#65676B" />
+              <Icon name="close-circle" size={20} color={colors.textSecondary} />
             </TouchableOpacity>
           )}
         </View>
       )}
 
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        {loading && <ActivityIndicator style={{ marginTop: 20 }} color="#1877F2" />}
+        {loading && <ActivityIndicator style={{ marginTop: 20 }} color={colors.primary} />}
 
         {searchActive && searchResults.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Search Results</Text>
+            <Text style={[styles.sectionTitle, { color: colors.textTitle }]}>Search Results</Text>
             <FlatList 
               data={searchResults}
               renderItem={renderSearchResultItem}
@@ -310,11 +311,11 @@ export const FriendsScreen = ({ navigation }: any) => {
             {activeTab === 'friends' && (
               <View style={styles.friendsSummary}>
                 <View>
-                  <Text style={styles.summaryCount}>{friends.length} friends</Text>
-                  <Text style={styles.summaryOnline}>{onlineFriends.length} online</Text>
+                  <Text style={[styles.summaryCount, { color: colors.textTitle }]}>{friends.length} friends</Text>
+                  <Text style={[styles.summaryOnline, { color: colors.textSecondary }]}>{onlineFriends.length} online</Text>
                 </View>
                 <TouchableOpacity>
-                  <Text style={styles.sortText}>Sort</Text>
+                  <Text style={[styles.sortText, { color: colors.primary }]}>Sort</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -322,11 +323,11 @@ export const FriendsScreen = ({ navigation }: any) => {
             {requests.length > 0 && activeTab === 'suggestions' && (
               <View style={styles.section}>
                 <View style={styles.sectionHeader}>
-                  <Text style={styles.sectionTitle}>
-                    Friend requests <Text style={{ color: '#E41E3F' }}>{requests.length}</Text>
+                  <Text style={[styles.sectionTitle, { color: colors.textTitle }]}>
+                    Friend requests <Text style={{ color: colors.error }}>{requests.length}</Text>
                   </Text>
                   <TouchableOpacity>
-                    <Text style={styles.seeAllText}>See all</Text>
+                    <Text style={[styles.seeAllText, { color: colors.primary }]}>See all</Text>
                   </TouchableOpacity>
                 </View>
                 <FlatList 
@@ -335,13 +336,13 @@ export const FriendsScreen = ({ navigation }: any) => {
                   scrollEnabled={false}
                   keyExtractor={item => item.uid}
                 />
-                <View style={styles.divider} />
+                <View style={[styles.divider, { backgroundColor: colors.divider }]} />
               </View>
             )}
 
             <View style={[styles.section, activeTab === 'friends' && { paddingTop: 0 }]}>
               {activeTab === 'suggestions' && (
-                <Text style={styles.sectionTitle}>People you may know</Text>
+                <Text style={[styles.sectionTitle, { color: colors.textTitle }]}>People you may know</Text>
               )}
               <FlatList 
                 data={activeTab === 'suggestions' ? suggestions : friends}
@@ -349,7 +350,7 @@ export const FriendsScreen = ({ navigation }: any) => {
                 scrollEnabled={false}
                 keyExtractor={item => item.uid}
                 ListEmptyComponent={
-                  <Text style={styles.emptyText}>
+                  <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
                     {activeTab === 'suggestions' ? 'No suggestions available.' : 'You haven\'t added any friends yet.'}
                   </Text>
                 }
@@ -371,14 +372,14 @@ export const FriendsScreen = ({ navigation }: any) => {
           activeOpacity={1} 
           onPress={() => setModalVisible(false)}
         >
-          <View style={styles.modalContent}>
-            <View style={styles.modalDragHandle} />
+          <View style={[styles.modalContent, { backgroundColor: colors.surface }]}>
+            <View style={[styles.modalDragHandle, { backgroundColor: colors.divider }]} />
             
-            <View style={styles.modalHeader}>
+            <View style={[styles.modalHeader, { borderBottomColor: colors.divider }]}>
               <Avatar uri={selectedUser?.photoURL} size={60} />
               <View style={styles.modalHeaderText}>
-                <Text style={styles.modalName}>{selectedUser?.displayName}</Text>
-                <Text style={styles.modalSubText}>
+                <Text style={[styles.modalName, { color: colors.textTitle }]}>{selectedUser?.displayName}</Text>
+                <Text style={[styles.modalSubText, { color: colors.textSecondary }]}>
                     Friends since {selectedUser?.friendSince ? new Date(selectedUser.friendSince).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'recently'}
                 </Text>
               </View>
@@ -389,31 +390,31 @@ export const FriendsScreen = ({ navigation }: any) => {
                   setModalVisible(false);
                   navigation.navigate('DirectChat', { otherUserId: selectedUser?.uid, otherUserName: selectedUser?.displayName });
               }}>
-                <View style={styles.modalIconBox}>
-                  <MaterialIcon name="facebook-messenger" size={24} color="#000" />
+                <View style={[styles.modalIconBox, { backgroundColor: colors.divider }]}>
+                  <MaterialIcon name="facebook-messenger" size={24} color={colors.textTitle} />
                 </View>
                 <View style={styles.modalOptionText}>
-                  <Text style={styles.modalOptionTitle}>Message {selectedUser?.displayName?.split(' ')[0]}</Text>
+                  <Text style={[styles.modalOptionTitle, { color: colors.textTitle }]}>Message {selectedUser?.displayName?.split(' ')[0]}</Text>
                 </View>
               </TouchableOpacity>
 
               <TouchableOpacity style={styles.modalOption}>
-                <View style={styles.modalIconBox}>
-                  <MaterialIcon name="account-cancel" size={24} color="#000" />
+                <View style={[styles.modalIconBox, { backgroundColor: colors.divider }]}>
+                  <MaterialIcon name="account-cancel" size={24} color={colors.textTitle} />
                 </View>
                 <View style={styles.modalOptionText}>
-                  <Text style={styles.modalOptionTitle}>Unfollow {selectedUser?.displayName?.split(' ')[0]}</Text>
-                  <Text style={styles.modalOptionSub}>Stop seeing posts but stay friends. They won't be notified that you unfollowed.</Text>
+                  <Text style={[styles.modalOptionTitle, { color: colors.textTitle }]}>Unfollow {selectedUser?.displayName?.split(' ')[0]}</Text>
+                  <Text style={[styles.modalOptionSub, { color: colors.textSecondary }]}>Stop seeing posts but stay friends. They won't be notified that you unfollowed.</Text>
                 </View>
               </TouchableOpacity>
 
               <TouchableOpacity style={styles.modalOption}>
-                <View style={styles.modalIconBox}>
-                  <MaterialIcon name="account-off" size={24} color="#000" />
+                <View style={[styles.modalIconBox, { backgroundColor: colors.divider }]}>
+                  <MaterialIcon name="account-off" size={24} color={colors.textTitle} />
                 </View>
                 <View style={styles.modalOptionText}>
-                  <Text style={styles.modalOptionTitle}>Block {selectedUser?.displayName?.split(' ')[0]}'s profile</Text>
-                  <Text style={styles.modalOptionSub}>{selectedUser?.displayName?.split(' ')[0]} won't be able to see you or contact you on TakeSio.</Text>
+                  <Text style={[styles.modalOptionTitle, { color: colors.textTitle }]}>Block {selectedUser?.displayName?.split(' ')[0]}'s profile</Text>
+                  <Text style={[styles.modalOptionSub, { color: colors.textSecondary }]}>{selectedUser?.displayName?.split(' ')[0]} won't be able to see you or contact you on TakeSio.</Text>
                 </View>
               </TouchableOpacity>
 
@@ -421,12 +422,12 @@ export const FriendsScreen = ({ navigation }: any) => {
                   await socialService.removeFriend(selectedUser.uid);
                   setModalVisible(false);
               }}>
-                <View style={styles.modalIconBox}>
-                  <MaterialIcon name="account-minus" size={24} color="#000" />
+                <View style={[styles.modalIconBox, { backgroundColor: colors.divider }]}>
+                  <MaterialIcon name="account-minus" size={24} color={colors.textTitle} />
                 </View>
                 <View style={styles.modalOptionText}>
-                  <Text style={styles.modalOptionTitle}>Unfriend {selectedUser?.displayName?.split(' ')[0]}</Text>
-                  <Text style={styles.modalOptionSub}>Remove {selectedUser?.displayName?.split(' ')[0]} as a friend.</Text>
+                  <Text style={[styles.modalOptionTitle, { color: colors.textTitle }]}>Unfriend {selectedUser?.displayName?.split(' ')[0]}</Text>
+                  <Text style={[styles.modalOptionSub, { color: colors.textSecondary }]}>Remove {selectedUser?.displayName?.split(' ')[0]} as a friend.</Text>
                 </View>
               </TouchableOpacity>
             </View>
@@ -440,7 +441,6 @@ export const FriendsScreen = ({ navigation }: any) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
   },
   header: {
     flexDirection: 'row',
@@ -456,16 +456,10 @@ const styles = StyleSheet.create({
   backBtn: {
     marginRight: scale(10),
   },
-  headerTitle: {
-    fontSize: scale(22),
-    fontWeight: 'bold',
-    color: '#000',
-  },
   searchCircle: {
     width: scale(36),
     height: scale(36),
     borderRadius: scale(18),
-    backgroundColor: '#F0F2F5',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -474,12 +468,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(16),
     paddingVertical: verticalScale(10),
     borderBottomWidth: 1,
-    borderBottomColor: '#F0F2F5',
   },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F0F2F5',
     marginHorizontal: scale(16),
     marginVertical: verticalScale(10),
     borderRadius: scale(20),
@@ -492,25 +484,16 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: scale(15),
-    color: '#000',
   },
   pill: {
     paddingHorizontal: scale(16),
     paddingVertical: verticalScale(8),
-    backgroundColor: '#F0F2F5',
     borderRadius: scale(20),
     marginRight: scale(10),
-  },
-  activePill: {
-    backgroundColor: '#E7F3FF',
   },
   pillText: {
     fontSize: scale(15),
     fontWeight: '600',
-    color: '#050505',
-  },
-  activePillText: {
-    color: '#1877F2',
   },
   scrollContent: {
     paddingBottom: verticalScale(20),
@@ -526,16 +509,13 @@ const styles = StyleSheet.create({
   summaryCount: {
     fontSize: scale(20),
     fontWeight: 'bold',
-    color: '#050505',
   },
   summaryOnline: {
     fontSize: scale(15),
-    color: '#65676B',
     marginTop: verticalScale(2),
   },
   sortText: {
     fontSize: scale(16),
-    color: '#1877F2',
     fontWeight: '500',
   },
   section: {
@@ -551,13 +531,11 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: scale(18),
     fontWeight: 'bold',
-    color: '#050505',
     paddingHorizontal: scale(16),
     marginBottom: verticalScale(10),
   },
   seeAllText: {
     fontSize: scale(15),
-    color: '#1877F2',
   },
   requestItem: {
     flexDirection: 'row',
@@ -577,12 +555,10 @@ const styles = StyleSheet.create({
   requestName: {
     fontSize: scale(17),
     fontWeight: 'bold',
-    color: '#050505',
     flex: 1,
   },
   requestTime: {
     fontSize: scale(13),
-    color: '#65676B',
   },
   mutualRow: {
     flexDirection: 'row',
@@ -592,7 +568,6 @@ const styles = StyleSheet.create({
   },
   mutualText: {
     fontSize: scale(14),
-    color: '#65676B',
   },
   requestButtons: {
     flexDirection: 'row',
@@ -605,7 +580,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   confirmButton: {
-    backgroundColor: '#1877F2',
     marginRight: scale(8),
   },
   confirmButtonText: {
@@ -614,16 +588,13 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   deleteButton: {
-    backgroundColor: '#F0F2F5',
   },
   deleteButtonText: {
-    color: '#050505',
     fontSize: scale(15),
     fontWeight: '600',
   },
   divider: {
     height: 1,
-    backgroundColor: '#F0F2F5',
     marginHorizontal: scale(16),
     marginTop: verticalScale(15),
   },
@@ -646,11 +617,9 @@ const styles = StyleSheet.create({
   friendListName: {
     fontSize: scale(17),
     fontWeight: 'bold',
-    color: '#050505',
   },
   friendListMutual: {
     fontSize: scale(14),
-    color: '#65676B',
     marginTop: verticalScale(2),
   },
   friendListActions: {
@@ -660,7 +629,6 @@ const styles = StyleSheet.create({
   chatIconBtn: {
     width: scale(38),
     height: scale(38),
-    backgroundColor: '#F0F2F5',
     borderRadius: scale(8),
     alignItems: 'center',
     justifyContent: 'center',
@@ -676,25 +644,20 @@ const styles = StyleSheet.create({
   friendName: {
     fontSize: scale(16),
     fontWeight: '600',
-    color: '#050505',
   },
   subText: {
     fontSize: scale(13),
-    color: '#65676B',
   },
   statusText: {
     fontSize: scale(14),
-    color: '#1877F2',
     fontWeight: '600',
   },
   addBtn: {
     padding: scale(8),
-    backgroundColor: '#F0F2F5',
     borderRadius: scale(20),
   },
   emptyText: {
     textAlign: 'center',
-    color: '#65676B',
     marginTop: verticalScale(20),
     paddingHorizontal: scale(20),
   },
@@ -705,7 +668,6 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: '#fff',
     borderTopLeftRadius: scale(15),
     borderTopRightRadius: scale(15),
     paddingBottom: verticalScale(30),
@@ -713,7 +675,6 @@ const styles = StyleSheet.create({
   modalDragHandle: {
     width: scale(40),
     height: verticalScale(5),
-    backgroundColor: '#CED0D4',
     borderRadius: 5,
     alignSelf: 'center',
     marginVertical: verticalScale(10),
@@ -723,7 +684,6 @@ const styles = StyleSheet.create({
     padding: scale(16),
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#F0F2F5',
   },
   modalHeaderText: {
     marginLeft: scale(12),
@@ -731,11 +691,9 @@ const styles = StyleSheet.create({
   modalName: {
     fontSize: scale(18),
     fontWeight: 'bold',
-    color: '#050505',
   },
   modalSubText: {
     fontSize: scale(14),
-    color: '#65676B',
     marginTop: verticalScale(2),
   },
   modalOptions: {
@@ -750,7 +708,6 @@ const styles = StyleSheet.create({
     width: scale(40),
     height: scale(40),
     borderRadius: scale(20),
-    backgroundColor: '#F0F2F5',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: scale(12),
@@ -761,11 +718,9 @@ const styles = StyleSheet.create({
   modalOptionTitle: {
     fontSize: scale(16),
     fontWeight: '600',
-    color: '#050505',
   },
   modalOptionSub: {
     fontSize: scale(13),
-    color: '#65676B',
     marginTop: verticalScale(2),
     lineHeight: scale(18),
   }

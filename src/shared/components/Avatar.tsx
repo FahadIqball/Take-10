@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Image, StyleSheet, ViewStyle, ImageStyle, Text } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { scale } from '../utils/scaling';
-import { Typography } from './Typography';
+import { useTheme } from '../theme/ThemeProvider';
 
 interface AvatarProps {
   uri?: string | null;
@@ -22,10 +22,11 @@ export const Avatar: React.FC<AvatarProps> = ({
   size = 40, 
   style, 
   hasRing = false, 
-  ringColor = '#1877F2',
+  ringColor,
   showActiveIndicator = false,
   statusBadge
 }) => {
+  const { colors } = useTheme();
   const scaledSize = scale(size);
   const ringPadding = hasRing ? scale(4) : 0;
   const innerSize = scaledSize - (ringPadding * 2);
@@ -37,7 +38,7 @@ export const Avatar: React.FC<AvatarProps> = ({
       hasRing && { 
         borderRadius: scaledSize / 2, 
         borderWidth: scale(2.5), 
-        borderColor: ringColor,
+        borderColor: ringColor || colors.primary,
         justifyContent: 'center',
         alignItems: 'center',
       },
@@ -51,7 +52,8 @@ export const Avatar: React.FC<AvatarProps> = ({
             { 
               width: innerSize, 
               height: innerSize, 
-              borderRadius: innerSize / 2 
+              borderRadius: innerSize / 2,
+              backgroundColor: colors.divider 
             }
           ]} 
         />
@@ -61,13 +63,14 @@ export const Avatar: React.FC<AvatarProps> = ({
           { 
             width: innerSize, 
             height: innerSize, 
-            borderRadius: innerSize / 2 
+            borderRadius: innerSize / 2,
+            backgroundColor: colors.divider
           }
         ]}>
           <Icon 
             name="person" 
             size={innerSize * 0.7} 
-            color="#65676B" 
+            color={colors.textSecondary} 
           />
         </View>
       )}
@@ -81,6 +84,7 @@ export const Avatar: React.FC<AvatarProps> = ({
             borderRadius: (scaledSize * 0.25) / 2,
             bottom: scaledSize * 0.05,
             right: scaledSize * 0.05,
+            borderColor: colors.white
           }
         ]} />
       )}
@@ -94,6 +98,7 @@ export const Avatar: React.FC<AvatarProps> = ({
             borderRadius: (scaledSize * 0.28) / 2,
             bottom: -scale(1),
             right: -scale(1),
+            borderColor: colors.white
           }
         ]} />
       )}
@@ -104,9 +109,11 @@ export const Avatar: React.FC<AvatarProps> = ({
           { 
             bottom: -scale(2),
             right: -scale(4),
+            backgroundColor: colors.surface,
+            borderColor: colors.divider
           }
         ]}>
-          <Text style={styles.offlineText}>{statusBadge.timeText}</Text>
+          <Text style={[styles.offlineText, { color: colors.primary }]}>{statusBadge.timeText}</Text>
         </View>
       )}
     </View>
@@ -120,10 +127,8 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   image: {
-    backgroundColor: '#F0F2F5',
   },
   placeholder: {
-    backgroundColor: '#F0F2F5',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -131,22 +136,18 @@ const styles = StyleSheet.create({
     position: 'absolute',
     backgroundColor: '#31A24C',
     borderWidth: 2,
-    borderColor: '#FFFFFF',
   },
   onlineIndicator: {
     position: 'absolute',
     backgroundColor: '#31A24C',
     borderWidth: 2,
-    borderColor: '#FFFFFF',
   },
   offlineBadge: {
     position: 'absolute',
-    backgroundColor: '#FFFFFF',
     paddingHorizontal: scale(6),
     paddingVertical: scale(2),
     borderRadius: scale(20),
     borderWidth: 1.5,
-    borderColor: '#E4E6EB',
     minWidth: scale(24),
     alignItems: 'center',
     justifyContent: 'center',
@@ -159,7 +160,6 @@ const styles = StyleSheet.create({
   offlineText: {
     fontSize: scale(10),
     fontWeight: '700',
-    color: '#31A24C',
     lineHeight: scale(12),
     textAlign: 'center',
   }

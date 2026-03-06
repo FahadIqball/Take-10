@@ -16,7 +16,6 @@ import {
 } from 'react-native';
 import { useSoundRecorderWithStates, useSound } from 'react-native-nitro-sound';
 import Icon from 'react-native-vector-icons/Ionicons';
-import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
 import { BackButton } from '../../../shared/components/BackButton';
 import { PageTitle } from '../../../shared/components/Typography';
@@ -25,8 +24,10 @@ import { chatService } from '../../../shared/services/ChatService';
 import { authService } from '../../../shared/services/AuthService';
 import { messagingService } from '../../../shared/services/MessagingService';
 import { mediaService } from '../../../shared/services/MediaService';
+import { useTheme } from '../../../shared/theme/ThemeProvider';
 
 export const DirectChatScreen = ({ route, navigation }: any) => {
+    const { colors, isDark } = useTheme();
     const { otherUserId, otherUserName } = route.params;
     const [message, setMessage] = useState('');
     const [messages, setMessages] = useState<any[]>([]);
@@ -90,8 +91,8 @@ export const DirectChatScreen = ({ route, navigation }: any) => {
     const previewProgress = playbackPos / safeDuration;
     
     const displayTime = showRemaining 
-        ? `-${mmssss(Math.max(0, Math.floor(safeDuration - playbackPos)))}`
-        : mmssss(Math.floor(playbackPos));
+    ? `-${mmssss(Math.max(0, Math.floor(safeDuration - playbackPos)))}`
+    : mmssss(Math.floor(playbackPos));
     
     const currentUser = authService.getCurrentUser();
     const flatListRef = useRef<FlatList>(null);
@@ -405,7 +406,7 @@ export const DirectChatScreen = ({ route, navigation }: any) => {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.surface }]}>
             <BackButton />
 
             {/* Header */}
@@ -437,7 +438,7 @@ export const DirectChatScreen = ({ route, navigation }: any) => {
                 onContentSizeChange={() => flatListRef.current?.scrollToEnd()}
                 ListEmptyComponent={
                     <View style={{ alignItems: 'center', marginTop: verticalScale(20) }}>
-                        <Text style={{ color: Colors.gray }}>No messages yet. Say hi!</Text>
+                        <Text style={{ color: colors.textSecondary }}>No messages yet. Say hi!</Text>
                     </View>
                 }
             />
@@ -448,20 +449,20 @@ export const DirectChatScreen = ({ route, navigation }: any) => {
                 keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
             >
                 {editingMessage && (
-                    <View style={styles.editingBanner}>
-                        <Text style={styles.editingText}>Editing message...</Text>
+                    <View style={[styles.editingBanner, { backgroundColor: colors.primary + '1A' }]}>
+                        <Text style={[styles.editingText, { color: colors.primary }]}>Editing message...</Text>
                         <TouchableOpacity onPress={() => { setEditingMessage(null); setMessage(''); }}>
-                            <Icon name="close-circle" size={20} color="#FF4D4D" />
+                            <Icon name="close-circle" size={20} color={colors.error} />
                         </TouchableOpacity>
                     </View>
                 )}
                 
                 {showPreview ? (
-                    <View style={styles.recordPreviewBar}>
+                    <View style={[styles.recordPreviewBar, { backgroundColor: colors.surface, borderTopColor: colors.divider }]}>
                         <TouchableOpacity onPress={handleDeletePreview} style={styles.trashCircle}>
-                            <Icon name="trash-outline" size={24} color={Colors.gray} />
+                            <Icon name="trash-outline" size={24} color={colors.textSecondary} />
                         </TouchableOpacity>
-                        <View style={styles.previewControls}>
+                        <View style={[styles.previewControls, { backgroundColor: colors.inputBackground }]}>
                             <TouchableOpacity onPress={async () => {
                                 if (isPlayingPreview) {
                                     await pausePreview();
@@ -474,73 +475,73 @@ export const DirectChatScreen = ({ route, navigation }: any) => {
                                     setIsPlayingPreview(true);
                                 }
                             }}>
-                                <Icon name={isPlayingPreview ? "pause" : "play"} size={30} color="#FF4D4D" />
+                                <Icon name={isPlayingPreview ? "pause" : "play"} size={30} color={colors.error} />
                             </TouchableOpacity>
-                            <View style={styles.waveformPlaceholder}>
-                                <View style={[styles.progressLine, { width: `${previewProgress * 100}%` }]} />
+                            <View style={[styles.waveformPlaceholder, { backgroundColor: colors.textSecondary + '40' }]}>
+                                <View style={[styles.progressLine, { width: `${previewProgress * 100}%`, backgroundColor: colors.error }]} />
                             </View>
                             <TouchableOpacity onPress={() => setShowRemaining(!showRemaining)}>
-                                <Text style={styles.timerText}>{displayTime}</Text>
+                                <Text style={[styles.timerText, { color: colors.textTitle }]}>{displayTime}</Text>
                             </TouchableOpacity>
                         </View>
                         <TouchableOpacity 
                             onPress={() => handleSendVoiceNote(previewUri!)} 
-                            style={[styles.sendButton, { backgroundColor: '#26D46C' }]}
+                            style={[styles.sendButton, { backgroundColor: colors.primary }]}
                             disabled={uploading}
                         >
                             {uploading ? <ActivityIndicator size="small" color="#FFF" /> : <Icon name="paper-plane" size={20} color="#FFF" />}
                         </TouchableOpacity>
                     </View>
                 ) : isRecording ? (
-                    <View style={styles.recordActiveBar}>
+                    <View style={[styles.recordActiveBar, { backgroundColor: colors.surface, borderTopColor: colors.divider }]}>
                         {!isLocked && (
                             <Animated.View style={[styles.cancelInstruction, { transform: [{ translateX: cancelAnim }] }]}>
-                                <Icon name="chevron-back" size={16} color={Colors.gray} />
-                                <Text style={styles.instructionText}>Slide to cancel</Text>
+                                <Icon name="chevron-back" size={16} color={colors.textSecondary} />
+                                <Text style={[styles.instructionText, { color: colors.textSecondary }]}>Slide to cancel</Text>
                             </Animated.View>
                         )}
                         
                         <View style={styles.recordInfo}>
-                            <View style={styles.recordDot} />
-                            <Text style={[styles.timerText, { color: '#FF4D4D' }]}>{recordTime}</Text>
+                            <View style={[styles.recordDot, { backgroundColor: colors.error }]} />
+                            <Text style={[styles.timerText, { color: colors.error }]}>{recordTime}</Text>
                         </View>
 
                         {isLocked ? (
                             <View style={styles.lockedControls}>
                                 <TouchableOpacity onPress={handleRecordCancel}>
-                                    <Icon name="trash-outline" size={24} color={Colors.gray} />
+                                    <Icon name="trash-outline" size={24} color={colors.textSecondary} />
                                 </TouchableOpacity>
                                 <TouchableOpacity onPress={togglePauseResume} style={styles.pauseCircle}>
-                                    <Icon name={isPaused ? "mic" : "pause"} size={26} color="#FF4D4D" />
+                                    <Icon name={isPaused ? "mic" : "pause"} size={26} color={colors.error} />
                                 </TouchableOpacity>
-                                <TouchableOpacity onPress={handleStopToPreview} style={[styles.sendButton, { backgroundColor: '#26D46C' }]}>
+                                <TouchableOpacity onPress={handleStopToPreview} style={[styles.sendButton, { backgroundColor: colors.primary }]}>
                                     <Icon name="stop" size={22} color="#FFF" />
                                 </TouchableOpacity>
                             </View>
                         ) : (
-                            <Animated.View style={[styles.lockInstruction, { opacity: lockAnim }]}>
-                                <Icon name="lock-closed" size={16} color={Colors.gray} />
+                            <Animated.View style={[styles.lockInstruction, { opacity: lockAnim, backgroundColor: colors.surface }]}>
+                                <Icon name="lock-closed" size={16} color={colors.textSecondary} />
                             </Animated.View>
                         )}
                     </View>
                 ) : null}
 
                 <View style={[styles.inputArea, (isRecording || showPreview) && { height: 0, opacity: 0, overflow: 'hidden' }]}>
-                    <View style={styles.inputContainer}>
+                    <View style={[styles.inputContainer, { backgroundColor: colors.inputBackground }]}>
                         <TouchableOpacity
                             style={styles.attachButton}
                             onPress={showMediaOptions}
                             disabled={uploading}
                         >
                             {uploading
-                                ? <ActivityIndicator size="small" color={Colors.primary} />
-                                : <Icon name="add-circle-outline" size={scale(24)} color="rgba(0,0,0,0.4)" />}
+                                ? <ActivityIndicator size="small" color={colors.primary} />
+                                : <Icon name="add-circle-outline" size={scale(24)} color={isDark ? colors.textSecondary : "rgba(0,0,0,0.4)"} />}
                         </TouchableOpacity>
                         <TextInput
                             ref={inputRef}
-                            style={styles.input}
+                            style={[styles.input, { color: colors.textTitle }]}
                             placeholder="Type a message here..."
-                            placeholderTextColor="rgba(0,0,0,0.3)"
+                            placeholderTextColor={colors.textSecondary}
                             value={message}
                             onChangeText={setMessage}
                         />
@@ -549,6 +550,7 @@ export const DirectChatScreen = ({ route, navigation }: any) => {
                         <TouchableOpacity
                             style={[
                                 styles.sendButton, 
+                                { backgroundColor: colors.primary },
                                 editingMessage && { backgroundColor: '#7B61FF' }
                             ]}
                             activeOpacity={0.8}
@@ -564,7 +566,8 @@ export const DirectChatScreen = ({ route, navigation }: any) => {
                         <Animated.View
                             style={[
                                 styles.sendButton, 
-                                isRecording && !isLocked && { backgroundColor: '#FF4D4D', transform: [{ scale: 1.3 }] }
+                                { backgroundColor: colors.primary },
+                                isRecording && !isLocked && { backgroundColor: colors.error, transform: [{ scale: 1.3 }] }
                             ]}
                             {...panResponder.panHandlers}
                         >
@@ -584,7 +587,6 @@ export const DirectChatScreen = ({ route, navigation }: any) => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: Colors.background,
     },
     header: {
         paddingTop: verticalScale(100),
@@ -608,7 +610,6 @@ const styles = StyleSheet.create({
         flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#FFFFFF',
         borderRadius: scale(30),
         paddingHorizontal: scale(15),
         height: verticalScale(50),
@@ -621,13 +622,11 @@ const styles = StyleSheet.create({
         flex: 1,
         fontSize: scale(16),
         fontWeight: '600',
-        color: '#333',
     },
     sendButton: {
         width: scale(50),
         height: scale(50),
         borderRadius: scale(25),
-        backgroundColor: '#26D46C',
         justifyContent: 'center',
         alignItems: 'center',
     },
@@ -635,14 +634,11 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        backgroundColor: 'rgba(123, 97, 255, 0.1)',
         paddingHorizontal: scale(20),
         paddingVertical: verticalScale(8),
         borderTopWidth: 1,
-        borderTopColor: 'rgba(123, 97, 255, 0.2)',
     },
     editingText: {
-        color: '#7B61FF',
         fontSize: scale(14),
         fontWeight: 'bold',
     },
@@ -650,7 +646,6 @@ const styles = StyleSheet.create({
         width: 10,
         height: 10,
         borderRadius: 5,
-        backgroundColor: '#FF4D4D',
         marginRight: 8,
     },
     recordActiveBar: {
@@ -658,10 +653,8 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         paddingHorizontal: scale(20),
         paddingVertical: verticalScale(12),
-        backgroundColor: '#FFF',
         justifyContent: 'space-between',
         borderTopWidth: 1,
-        borderTopColor: '#EEE',
     },
     recordInfo: {
         flexDirection: 'row',
@@ -678,7 +671,6 @@ const styles = StyleSheet.create({
         position: 'absolute',
         top: -verticalScale(60),
         right: scale(20),
-        backgroundColor: '#FFF',
         padding: 8,
         borderRadius: 20,
         elevation: 4,
@@ -689,7 +681,6 @@ const styles = StyleSheet.create({
     },
     instructionText: {
         fontSize: scale(14),
-        color: Colors.gray,
         marginLeft: 4,
     },
     lockedControls: {
@@ -706,9 +697,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         paddingHorizontal: scale(20),
         paddingVertical: verticalScale(10),
-        backgroundColor: '#FFF',
         borderTopWidth: 1,
-        borderTopColor: '#EEE',
     },
     trashCircle: {
         marginRight: 10,
@@ -717,7 +706,6 @@ const styles = StyleSheet.create({
         flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#F5F5F5',
         borderRadius: 25,
         paddingHorizontal: 15,
         paddingVertical: 5,
@@ -726,19 +714,16 @@ const styles = StyleSheet.create({
     waveformPlaceholder: {
         flex: 1,
         height: 4,
-        backgroundColor: '#DDD',
         marginHorizontal: 10,
         borderRadius: 2,
         overflow: 'hidden',
     },
     progressLine: {
         height: '100%',
-        backgroundColor: '#FF4D4D',
     },
     timerText: {
         fontSize: scale(14),
         fontWeight: '600',
-        color: '#333',
         minWidth: scale(40),
     },
 });

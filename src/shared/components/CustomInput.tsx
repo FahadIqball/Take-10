@@ -5,7 +5,7 @@ import {
     StyleSheet,
     TextInputProps,
 } from 'react-native';
-import { Colors } from '../theme/colors';
+import { useTheme } from '../theme/ThemeProvider';
 
 interface CustomInputProps extends TextInputProps {
     placeholder: string;
@@ -19,16 +19,19 @@ export const CustomInput: React.FC<CustomInputProps> = ({
     inputStyle,
     ...props
 }) => {
+    const { colors } = useTheme();
+
     return (
-        <View style={[styles.container, containerStyle]}>
+        <View style={[styles.container, { backgroundColor: colors.inputBackground }, containerStyle]}>
             <TextInput
                 style={[
                     styles.input,
+                    { color: colors.inputText },
                     props.multiline && { height: '100%', textAlignVertical: 'top' },
                     inputStyle
                 ]}
                 placeholder={placeholder}
-                placeholderTextColor={Colors.inputPlaceholder}
+                placeholderTextColor={colors.inputPlaceholder}
                 {...props}
             />
         </View>
@@ -37,7 +40,6 @@ export const CustomInput: React.FC<CustomInputProps> = ({
 
 const styles = StyleSheet.create({
     container: {
-        backgroundColor: Colors.inputBackground,
         borderRadius: 25,
         paddingHorizontal: 20,
         paddingVertical: 12,
@@ -45,7 +47,6 @@ const styles = StyleSheet.create({
         width: '100%',
     },
     input: {
-        color: Colors.inputText,
         fontSize: 16,
         paddingVertical: 0,
     },

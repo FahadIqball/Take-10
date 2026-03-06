@@ -8,7 +8,6 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Platform,
-  StatusBar,
   Alert,
   ActivityIndicator,
 } from 'react-native';
@@ -16,7 +15,6 @@ import Video from 'react-native-video';
 import database from '@react-native-firebase/database';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
-import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
 import { FeedPost as FeedPostModel, Comment, User } from '../models/FeedModels';
 import { PostHeader } from '../components/PostHeader';
@@ -28,6 +26,8 @@ import { feedService } from '../../../shared/services/FeedService';
 import { authService } from '../../../shared/services/AuthService';
 import { Avatar } from '../../../shared/components/Avatar';
 import { Images } from '../../../assets/images';
+import { useTheme } from '../../../shared/theme/ThemeProvider';
+import { Typography } from '../../../shared/components/Typography';
 
 interface PostDetailScreenProps {
   route: {
@@ -39,22 +39,22 @@ interface PostDetailScreenProps {
   navigation: any;
 }
 
-const CommentItem: React.FC<{ comment: Comment; isReply?: boolean }> = ({ comment, isReply }) => (
+const CommentItem: React.FC<{ comment: Comment; isReply?: boolean; colors: any }> = ({ comment, isReply, colors }) => (
   <View style={[styles.commentContainer, isReply && styles.replyContainer]}>
     <View style={styles.commentHeader}>
       <Avatar uri={comment.userAvatar} size={isReply ? 32 : 40} />
       <View style={styles.commentContent}>
-        <View style={styles.bubble}>
-          <Text style={styles.commentUserName}>{comment.userName}</Text>
-          <Text style={styles.commentText}>{comment.text}</Text>
+        <View style={[styles.bubble, { backgroundColor: colors.divider }]}>
+          <Text style={[styles.commentUserName, { color: colors.textTitle }]}>{comment.userName}</Text>
+          <Text style={[styles.commentText, { color: colors.textTitle }]}>{comment.text}</Text>
         </View>
         <View style={styles.commentActions}>
-          <Text style={styles.actionText}>{comment.timestamp}</Text>
-          <TouchableOpacity><Text style={styles.actionButton}>Like</Text></TouchableOpacity>
-          <TouchableOpacity><Text style={styles.actionButton}>Reply</Text></TouchableOpacity>
+          <Text style={[styles.actionText, { color: colors.textSecondary }]}>{comment.timestamp}</Text>
+          <TouchableOpacity><Text style={[styles.actionButton, { color: colors.textSecondary }]}>Like</Text></TouchableOpacity>
+          <TouchableOpacity><Text style={[styles.actionButton, { color: colors.textSecondary }]}>Reply</Text></TouchableOpacity>
           {comment.likes > 0 && (
-            <View style={styles.likesCount}>
-              <Text style={styles.likesText}>{comment.likes}</Text>
+            <View style={[styles.likesCount, { backgroundColor: colors.surface }]}>
+              <Text style={[styles.likesText, { color: colors.textSecondary }]}>{comment.likes}</Text>
               <View style={styles.miniReaction}>
                 <Image source={Images.reacts.like} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
               </View>
@@ -65,14 +65,15 @@ const CommentItem: React.FC<{ comment: Comment; isReply?: boolean }> = ({ commen
     </View>
     {comment.replies && comment.replies.map(reply => (
       <View key={reply.id} style={styles.threadedReply}>
-        <View style={styles.threadLine} />
-        <CommentItem comment={reply} isReply />
+        <View style={[styles.threadLine, { backgroundColor: colors.divider }]} />
+        <CommentItem comment={reply} isReply colors={colors} />
       </View>
     ))}
   </View>
 );
 
 export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({ route, navigation }) => {
+  const { colors, isDark } = useTheme();
   const { post: initialPost, postId } = route.params;
   const [post, setPost] = useState<FeedPostModel | undefined>(initialPost);
   const [loading, setLoading] = useState(!initialPost && !!postId);
@@ -87,7 +88,6 @@ export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({ route, navig
 
   useEffect(() => {
     const fetchPost = async () => {
-      // Fetch if we don't have the post, or if it's a partial post (missing reactions)
       if (postId && (!post || !post.reactions)) {
         if (!post) setLoading(true);
         const fetchedPost = await feedService.getPostById(postId);
@@ -112,7 +112,6 @@ export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({ route, navig
       const postData = snapshot.val();
       if (!postData) return;
 
-      // Format reactions and summary
       const reactionsObj = postData.reactions || {};
       const reactionCounts: Record<string, number> = {};
       Object.values(reactionsObj).forEach((type) => {
@@ -132,14 +131,12 @@ export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({ route, navig
         reactionSummary = totalReactions === 1 ? '1 reaction' : `${totalReactions} reactions`;
       }
 
-      // Fetch comment count and shares count
       const commentsSnap = await database().ref(`/post_comments/${post.id}`).once('value');
       const commentsCount = commentsSnap.numChildren();
       const sharesQuery = database().ref('/posts').orderByChild('sharedPostId').equalTo(post.id);
       const sharesSnap = await sharesQuery.once('value');
       const sharesCount = sharesSnap.numChildren();
 
-      // Fetch profile data if it's missing (only happens in very first render from partial)
       let userName = post.userName;
       let userAvatar = post.userAvatar;
       if (!userName || userName === 'User') {
@@ -176,9 +173,9 @@ export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({ route, navig
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={[styles.container, { backgroundColor: colors.surface }]}>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={Colors.facebook} />
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
       </SafeAreaView>
     );
@@ -187,7 +184,7 @@ export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({ route, navig
   if (!post) return null;
 
   const renderHeader = () => (
-    <View style={styles.postBody}>
+    <View style={[styles.postBody, { backgroundColor: colors.surface }]}>
       <PostHeader 
         userName={post.userName}
         userAvatar={post.userAvatar}
@@ -196,7 +193,7 @@ export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({ route, navig
         taggedUsers={post.taggedUsers}
       />
       <View style={styles.textSection}>
-        <Text style={styles.postText}>{post.content}</Text>
+        <Typography variant="body1" color={colors.textTitle}>{post.content}</Typography>
         {post.sharedPost && (
             <SharedPostEmbed 
                 post={post.sharedPost} 
@@ -225,7 +222,7 @@ export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({ route, navig
         }
         </TouchableOpacity>
       )}
-      <View style={styles.statsDivider}>
+      <View style={[styles.statsDivider, { borderBottomColor: colors.divider }]}>
         <PostStats 
           reactionSummary={post.reactionSummary} 
           commentsCount={post.commentsCount} 
@@ -234,25 +231,24 @@ export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({ route, navig
         />
       </View>
       <PostActions postId={post.id} initialReaction={post.currentUserReaction} post={post} />
-      <View style={styles.relevantBar}>
-        <Text style={styles.relevantText}>Most relevant</Text>
-        <Icon name="chevron-down" size={scale(16)} color={Colors.black} />
+      <View style={[styles.relevantBar, { backgroundColor: isDark ? colors.background : '#F7F8FA' }]}>
+        <Text style={[styles.relevantText, { color: colors.textTitle }]}>Most relevant</Text>
+        <Icon name="chevron-down" size={scale(16)} color={colors.textTitle} />
       </View>
     </View>
   );
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.white} />
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.surface }]}>
       
-      <View style={styles.topHeader}>
+      <View style={[styles.topHeader, { borderBottomColor: colors.divider, backgroundColor: colors.surface }]}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Icon name="close" size={scale(28)} color={Colors.black} />
+          <Icon name="close" size={scale(28)} color={colors.textTitle} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>{post.userName}</Text>
+        <Typography variant="h4" color={colors.textTitle} style={styles.headerTitle}>{post.userName}</Typography>
         <View style={styles.headerRight}>
           <TouchableOpacity style={styles.headerIcon}>
-            <Icon name="search" size={scale(22)} color={Colors.black} />
+            <Icon name="search" size={scale(22)} color={colors.textTitle} />
           </TouchableOpacity>
           <Avatar uri={currentUser?.avatar} size={32} />
         </View>
@@ -266,8 +262,8 @@ export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({ route, navig
           data={liveComments.length > 0 ? liveComments : post.latestComments}
           keyExtractor={(item) => item.id}
           ListHeaderComponent={renderHeader}
-          renderItem={({ item }) => <CommentItem comment={item} />}
-          contentContainerStyle={styles.listContent}
+          renderItem={({ item }) => <CommentItem comment={item} colors={colors} />}
+          contentContainerStyle={[styles.listContent, { backgroundColor: colors.surface }]}
           showsVerticalScrollIndicator={false}
         />
         <CommentInput 
@@ -282,7 +278,6 @@ export const PostDetailScreen: React.FC<PostDetailScreenProps> = ({ route, navig
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.white,
   },
   loadingContainer: {
     flex: 1,
@@ -299,13 +294,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(15),
     paddingVertical: verticalScale(12),
     borderBottomWidth: 1,
-    borderBottomColor: '#F0F2F5',
-    backgroundColor: Colors.white,
   },
   headerTitle: {
-    fontSize: scale(17),
-    fontWeight: '700',
-    color: Colors.black,
   },
   headerRight: {
     flexDirection: 'row',
@@ -314,22 +304,11 @@ const styles = StyleSheet.create({
   headerIcon: {
     marginRight: scale(15),
   },
-  headerAvatar: {
-    width: scale(30),
-    height: scale(30),
-    borderRadius: scale(15),
-  },
   postBody: {
-    backgroundColor: Colors.white,
   },
   textSection: {
     paddingHorizontal: scale(15),
     paddingBottom: verticalScale(12),
-  },
-  postText: {
-    fontSize: scale(16),
-    lineHeight: scale(22),
-    color: Colors.black,
   },
   postMedia: {
     width: '100%',
@@ -337,13 +316,11 @@ const styles = StyleSheet.create({
   },
   statsDivider: {
     borderBottomWidth: 1,
-    borderBottomColor: '#F0F2F5',
   },
   relevantBar: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: scale(15),
-    backgroundColor: '#F7F8FA',
   },
   relevantText: {
     fontSize: scale(14),
@@ -360,17 +337,11 @@ const styles = StyleSheet.create({
   commentHeader: {
     flexDirection: 'row',
   },
-  commentAvatar: {
-    width: scale(36),
-    height: scale(36),
-    borderRadius: scale(18),
-  },
   commentContent: {
     marginLeft: scale(8),
     flex: 1,
   },
   bubble: {
-    backgroundColor: '#F0F2F5',
     borderRadius: scale(18),
     paddingHorizontal: scale(12),
     paddingVertical: verticalScale(8),
@@ -379,11 +350,9 @@ const styles = StyleSheet.create({
   commentUserName: {
     fontSize: scale(13),
     fontWeight: '700',
-    color: Colors.black,
   },
   commentText: {
     fontSize: scale(14),
-    color: Colors.black,
   },
   commentActions: {
     flexDirection: 'row',
@@ -392,13 +361,11 @@ const styles = StyleSheet.create({
   },
   actionText: {
     fontSize: scale(12),
-    color: Colors.textSecondary,
     marginRight: scale(15),
   },
   actionButton: {
     fontSize: scale(13),
     fontWeight: '700',
-    color: Colors.textSecondary,
     marginRight: scale(15),
   },
   likesCount: {
@@ -406,13 +373,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     position: 'absolute',
     right: 0,
-    backgroundColor: Colors.white,
     paddingHorizontal: scale(4),
     borderRadius: scale(10),
   },
   likesText: {
     fontSize: scale(12),
-    color: Colors.textSecondary,
     marginRight: scale(4),
   },
   miniReaction: {
@@ -434,11 +399,5 @@ const styles = StyleSheet.create({
     top: scale(-30),
     bottom: scale(18),
     width: 2,
-    backgroundColor: '#E4E6EB',
-  },
-  replyAvatar: {
-    width: scale(28),
-    height: scale(28),
-    borderRadius: scale(14),
   },
 });

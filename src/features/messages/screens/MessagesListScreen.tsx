@@ -6,21 +6,19 @@ import {
     FlatList, 
     TouchableOpacity, 
     StyleSheet, 
-    Image, 
     TextInput,
-    StatusBar,
     ScrollView
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { chatService } from '../../../shared/services/ChatService';
 import { authService } from '../../../shared/services/AuthService';
 import { socialService } from '../../../shared/services/SocialService';
-import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { Avatar } from '../../../shared/components/Avatar';
-import { groupChatService } from '../../../shared/services/GroupChatService';
+import { useTheme } from '../../../shared/theme/ThemeProvider';
+import { Typography } from '../../../shared/components/Typography';
 
 // Dummy data for stories to match the image
 const DUMMY_STORIES = [
@@ -32,6 +30,7 @@ const DUMMY_STORIES = [
 ];
 
 export const MessagesListScreen = ({ navigation }: any) => {
+    const { colors, isDark } = useTheme();
     const [conversations, setConversations] = useState<any[]>([]);
     const [friends, setFriends] = useState<any[]>([]);
     const [supportMetadata, setSupportMetadata] = useState<any>(null);
@@ -72,29 +71,29 @@ export const MessagesListScreen = ({ navigation }: any) => {
             <View style={styles.topHeader}>
                 <View style={styles.headerLeft}>
                     <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-                        <Icon name="chevron-back" size={scale(28)} color="#000" />
+                        <Icon name="chevron-back" size={scale(28)} color={colors.textTitle} />
                     </TouchableOpacity>
-                    <Text style={styles.messengerLogo}>messenger</Text>
+                    <Text style={[styles.messengerLogo, { color: colors.primary }]}>messenger</Text>
                 </View>
                 <View style={styles.headerIcons}>
-                    <TouchableOpacity style={styles.headerIconCircle}>
-                        <MaterialCommunityIcon name="pencil" size={scale(22)} color="#000" />
+                    <TouchableOpacity style={[styles.headerIconCircle, { backgroundColor: colors.inputBackground }]}>
+                        <MaterialCommunityIcon name="pencil" size={scale(22)} color={colors.textTitle} />
                     </TouchableOpacity>
-                    <TouchableOpacity style={styles.headerIconCircle}>
-                        <Icon name="camera" size={scale(22)} color="#000" />
+                    <TouchableOpacity style={[styles.headerIconCircle, { backgroundColor: colors.inputBackground }]}>
+                        <Icon name="camera" size={scale(22)} color={colors.textTitle} />
                     </TouchableOpacity>
                 </View>
             </View>
 
             <View style={styles.searchContainer}>
-                <View style={styles.searchBar}>
+                <View style={[styles.searchBar, { backgroundColor: colors.inputBackground }]}>
                     <View style={styles.aiCircle}>
                         <View style={styles.aiRing} />
                     </View>
                     <TextInput 
                         placeholder="Ask Meta AI or Search" 
-                        placeholderTextColor="#65676B"
-                        style={styles.searchInput}
+                        placeholderTextColor={colors.textSecondary}
+                        style={[styles.searchInput, { color: colors.textTitle }]}
                     />
                 </View>
             </View>
@@ -107,21 +106,23 @@ export const MessagesListScreen = ({ navigation }: any) => {
             >
                 <TouchableOpacity style={styles.storyItem}>
                     <View style={styles.songBubbleContainer}>
-                        <View style={styles.songBubble}>
-                            <Text style={styles.songBubbleText}>Share a song</Text>
+                        <View style={[styles.songBubble, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+                            <Text style={[styles.songBubbleText, { color: colors.textSecondary }]}>Share a song</Text>
                         </View>
-                        <View style={styles.songBubbleTail} />
+                        <View style={[styles.songBubbleTail, { borderTopColor: colors.surface }]}>
+                            {/* Special hack for tail border in dark mode if needed */}
+                        </View>
                     </View>
                     <View style={styles.storyAvatarContainer}>
                         <Avatar 
                             uri={currentUserProfile?.photoURL || currentUser?.photoURL} 
                             size={65} 
                         />
-                        <View style={styles.addStoryBtn}>
-                            <Icon name="add" size={scale(16)} color="#000" />
-                        </View>
+                        <TouchableOpacity style={[styles.addStoryBtn, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+                            <Icon name="add" size={scale(16)} color={colors.textTitle} />
+                        </TouchableOpacity>
                     </View>
-                    <Text style={[styles.storyName, { marginTop: 4 }]}>Create story</Text>
+                    <Text style={[styles.storyName, { marginTop: 4, color: colors.textSecondary }]}>Create story</Text>
                 </TouchableOpacity>
 
                 {DUMMY_STORIES.map((story) => (
@@ -132,10 +133,10 @@ export const MessagesListScreen = ({ navigation }: any) => {
                                 uri={story.image} 
                                 size={65} 
                                 hasRing={story.hasStory}
-                                ringColor="#0084ff"
+                                ringColor={colors.primary}
                             />
                         </View>
-                        <Text style={styles.storyName} numberOfLines={2}>{story.name}</Text>
+                        <Text style={[styles.storyName, { color: colors.textSecondary }]} numberOfLines={2}>{story.name}</Text>
                     </TouchableOpacity>
                 ))}
             </ScrollView>
@@ -160,17 +161,17 @@ export const MessagesListScreen = ({ navigation }: any) => {
                     />
                 </View>
                 <View style={styles.chatInfo}>
-                    <Text style={[styles.chatName, item.unreadCount > 0 && styles.unreadName]}>
+                    <Text style={[styles.chatName, { color: colors.textTitle }, item.unreadCount > 0 && styles.unreadName]}>
                         {isSupport ? 'Help & Support' : item.otherUserName}
                     </Text>
                     <View style={styles.chatMetaRow}>
-                        <Text style={[styles.chatLastMsg, item.unreadCount > 0 && styles.unreadMsg]} numberOfLines={1}>
+                        <Text style={[styles.chatLastMsg, { color: colors.textSecondary }, item.unreadCount > 0 && { color: colors.textTitle, fontWeight: 'bold' }]} numberOfLines={1}>
                             {item.lastMessage || 'No messages yet'}
                         </Text>
-                        <Text style={styles.chatTime}> · {item.timestamp ? new Date(item.timestamp).toLocaleDateString([], { month: 'short', day: 'numeric' }) : 'Feb 27'}</Text>
+                        <Text style={[styles.chatTime, { color: colors.textSecondary }]}> · {item.timestamp ? new Date(item.timestamp).toLocaleDateString([], { month: 'short', day: 'numeric' }) : 'Feb 27'}</Text>
                     </View>
                 </View>
-                {item.unreadCount > 0 && <View style={styles.unreadDot} />}
+                {item.unreadCount > 0 && <View style={[styles.unreadDot, { backgroundColor: colors.primary }]} />}
             </TouchableOpacity>
         );
     };
@@ -181,8 +182,7 @@ export const MessagesListScreen = ({ navigation }: any) => {
     ];
 
     return (
-        <SafeAreaView style={styles.container} edges={['top']}>
-            <StatusBar backgroundColor="#fff" barStyle="dark-content" />
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.surface }]} edges={['top']}>
             
             <FlatList
                 data={combinedList}
@@ -194,43 +194,43 @@ export const MessagesListScreen = ({ navigation }: any) => {
             />
 
             {/* Floating Meta AI Button */}
-            <TouchableOpacity style={styles.floatingAiButton} activeOpacity={0.8}>
+            <TouchableOpacity style={[styles.floatingAiButton, { backgroundColor: colors.surface }]} activeOpacity={0.8}>
                 <View style={styles.aiButtonCircle}>
-                    <View style={styles.aiButtonInner} />
+                    <View style={[styles.aiButtonInner, { backgroundColor: colors.surface }]} />
                 </View>
             </TouchableOpacity>
 
             {/* Bottom Messenger-style Tab Bar */}
-            <View style={styles.bottomTabBar}>
+            <View style={[styles.bottomTabBar, { borderTopColor: colors.divider, backgroundColor: colors.surface }]}>
                 <TouchableOpacity style={styles.tabItem}>
                     <View style={styles.badgeContainer}>
-                        <Icon name="chatbubble" size={scale(24)} color="#0084ff" />
+                        <Icon name="chatbubble" size={scale(24)} color={colors.primary} />
                         <View style={styles.tabBadge}>
                             <Text style={styles.tabBadgeText}>2</Text>
                         </View>
                     </View>
-                    <Text style={[styles.tabLabel, { color: '#0084ff' }]}>Chats</Text>
+                    <Text style={[styles.tabLabel, { color: colors.primary }]}>Chats</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.tabItem}>
                     <View style={styles.dotContainer}>
-                       <MaterialCommunityIcon name="card-account-details" size={scale(24)} color="#65676B" />
-                       <View style={styles.tabDot} />
+                       <MaterialCommunityIcon name="card-account-details" size={scale(24)} color={colors.textSecondary} />
+                       <View style={[styles.tabDot, { borderColor: colors.surface }]} />
                     </View>
-                    <Text style={styles.tabLabel}>Stories</Text>
+                    <Text style={[styles.tabLabel, { color: colors.textSecondary }]}>Stories</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.tabItem}>
                    <View style={styles.dotContainer}>
-                        <Icon name="notifications" size={scale(24)} color="#65676B" />
-                        <View style={styles.tabDot} />
+                        <Icon name="notifications" size={scale(24)} color={colors.textSecondary} />
+                        <View style={[styles.tabDot, { borderColor: colors.surface }]} />
                     </View>
-                    <Text style={styles.tabLabel}>Notifications</Text>
+                    <Text style={[styles.tabLabel, { color: colors.textSecondary }]}>Notifications</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.tabItem}>
                     <View style={styles.dotContainer}>
-                        <Icon name="menu" size={scale(24)} color="#65676B" />
-                        <View style={styles.tabDot} />
+                        <Icon name="menu" size={scale(24)} color={colors.textSecondary} />
+                        <View style={[styles.tabDot, { borderColor: colors.surface }]} />
                     </View>
-                    <Text style={styles.tabLabel}>Menu</Text>
+                    <Text style={[styles.tabLabel, { color: colors.textSecondary }]}>Menu</Text>
                 </TouchableOpacity>
             </View>
         </SafeAreaView>
@@ -240,7 +240,6 @@ export const MessagesListScreen = ({ navigation }: any) => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#fff',
     },
     topHeader: {
         flexDirection: 'row',
@@ -259,7 +258,6 @@ const styles = StyleSheet.create({
     messengerLogo: {
         fontSize: scale(38),
         fontWeight: 'bold',
-        color: '#0084ff', 
         letterSpacing: -1.5,
     },
     headerIcons: {
@@ -268,7 +266,6 @@ const styles = StyleSheet.create({
     headerIconCircle: {
         width: scale(38),
         height: scale(38),
-        backgroundColor: '#F0F2F5',
         borderRadius: scale(19),
         justifyContent: 'center',
         alignItems: 'center',
@@ -281,7 +278,6 @@ const styles = StyleSheet.create({
     searchBar: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#F0F2F5',
         height: verticalScale(40),
         borderRadius: scale(20),
         paddingHorizontal: scale(12),
@@ -302,7 +298,6 @@ const styles = StyleSheet.create({
     searchInput: {
         flex: 1,
         fontSize: scale(16),
-        color: '#000',
         paddingVertical: 0,
     },
     storiesContainer: {
@@ -323,17 +318,14 @@ const styles = StyleSheet.create({
         marginBottom: -verticalScale(5),
     },
     songBubble: {
-        backgroundColor: '#fff',
         paddingHorizontal: scale(8),
         paddingVertical: verticalScale(4),
         borderRadius: scale(12),
         borderWidth: 1,
-        borderColor: '#E4E6EB',
         elevation: 2,
     },
     songBubbleText: {
         fontSize: scale(10),
-        color: '#65676B',
     },
     songBubbleTail: {
         width: 0,
@@ -346,38 +338,10 @@ const styles = StyleSheet.create({
         borderTopWidth: 6,
         borderLeftColor: 'transparent',
         borderRightColor: 'transparent',
-        borderTopColor: '#fff',
         marginTop: -1,
     },
     storyAvatarContainer: {
         position: 'relative',
-    },
-    storyAvatarNoRing: {
-        width: scale(65),
-        height: scale(65),
-        borderRadius: scale(32.5),
-        backgroundColor: '#F0F2F5',
-    },
-    blueRing: {
-        width: scale(74),
-        height: scale(74),
-        borderRadius: scale(37),
-        borderWidth: 3,
-        borderColor: '#0084ff',
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    noRing: {
-        width: scale(74),
-        height: scale(74),
-        borderRadius: scale(37),
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    storyAvatarInner: {
-        width: scale(64),
-        height: scale(64),
-        borderRadius: scale(32),
     },
     spacer: {
         height: verticalScale(18),
@@ -386,32 +350,18 @@ const styles = StyleSheet.create({
         position: 'absolute',
         bottom: 0,
         right: 0,
-        backgroundColor: '#fff',
         borderRadius: scale(12),
         width: scale(24),
         height: scale(24),
         justifyContent: 'center',
         alignItems: 'center',
         borderWidth: 1,
-        borderColor: '#E4E6EB',
     },
     storyName: {
         fontSize: scale(12),
-        color: '#65676B',
         textAlign: 'center',
         width: '100%',
         marginTop: verticalScale(5),
-    },
-    activeIndicator: {
-        position: 'absolute',
-        bottom: scale(3),
-        right: scale(3),
-        width: scale(15),
-        height: scale(15),
-        borderRadius: scale(7.5),
-        backgroundColor: '#31A24C',
-        borderWidth: 2,
-        borderColor: '#fff',
     },
     listContent: {
         paddingBottom: verticalScale(100),
@@ -425,11 +375,6 @@ const styles = StyleSheet.create({
     chatAvatarContainer: {
         position: 'relative',
     },
-    chatAvatar: {
-        width: scale(60),
-        height: scale(60),
-        borderRadius: scale(30),
-    },
     chatInfo: {
         flex: 1,
         marginLeft: scale(14),
@@ -437,7 +382,6 @@ const styles = StyleSheet.create({
     chatName: {
         fontSize: scale(17),
         fontWeight: '500',
-        color: '#050505',
         marginBottom: verticalScale(2),
     },
     unreadName: {
@@ -449,22 +393,15 @@ const styles = StyleSheet.create({
     },
     chatLastMsg: {
         fontSize: scale(14),
-        color: '#65676B',
         maxWidth: '70%',
-    },
-    unreadMsg: {
-        color: '#000',
-        fontWeight: 'bold',
     },
     chatTime: {
         fontSize: scale(14),
-        color: '#65676B',
     },
     unreadDot: {
         width: scale(12),
         height: scale(12),
         borderRadius: scale(6),
-        backgroundColor: '#0084ff',
         marginLeft: scale(10),
     },
     floatingAiButton: {
@@ -474,7 +411,6 @@ const styles = StyleSheet.create({
         width: scale(56),
         height: scale(56),
         borderRadius: scale(28),
-        backgroundColor: '#fff',
         elevation: 8,
         justifyContent: 'center',
         alignItems: 'center',
@@ -496,14 +432,11 @@ const styles = StyleSheet.create({
         width: scale(36),
         height: scale(36),
         borderRadius: scale(18),
-        backgroundColor: '#fff',
     },
     bottomTabBar: {
         flexDirection: 'row',
         height: verticalScale(60),
         borderTopWidth: 1,
-        borderTopColor: '#E4E6EB',
-        backgroundColor: '#fff',
         paddingBottom: verticalScale(5),
     },
     tabItem: {
@@ -544,11 +477,9 @@ const styles = StyleSheet.create({
         height: scale(8),
         borderRadius: scale(4),
         borderWidth: 1.5,
-        borderColor: '#fff',
     },
     tabLabel: {
         fontSize: scale(12),
-        color: '#65676B',
         marginTop: verticalScale(2),
     }
 });

@@ -1,49 +1,50 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
-import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
 import { authService } from '../../../shared/services/AuthService';
 import { useNavigation } from '@react-navigation/native';
 import { Avatar } from '../../../shared/components/Avatar';
+import { useTheme } from '../../../shared/theme/ThemeProvider';
 
 export const CreatePostCard: React.FC = () => {
+  const { colors } = useTheme();
   const navigation = useNavigation<any>();
   const user = authService.getCurrentUser();
 
   const userName = user?.displayName || 'User';
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.surface }]}>
       <View style={styles.inputRow}>
         <TouchableOpacity onPress={() => navigation.navigate('CreatePost')}>
           <Avatar uri={user?.photoURL} size={40} />
         </TouchableOpacity>
         <TouchableOpacity 
-          style={styles.inputBox}
+          style={[styles.inputBox, { backgroundColor: colors.inputBackground }]}
           onPress={() => navigation.navigate('CreatePost')}
         >
-          <Text style={styles.placeholderText}>What's on your mind, {userName.split(' ')[0]}?</Text>
+          <Text style={[styles.placeholderText, { color: colors.textSecondary }]}>What's on your mind, {userName.split(' ')[0]}?</Text>
         </TouchableOpacity>
         <TouchableOpacity>
           <Icon name="images-outline" size={scale(24)} color="#45BD62" />
         </TouchableOpacity>
       </View>
       
-      <View style={styles.divider} />
+      <View style={[styles.divider, { backgroundColor: colors.divider }]} />
       
       <View style={styles.actionRow}>
         <TouchableOpacity style={styles.actionItem}>
           <Icon name="videocam" size={scale(20)} color="#F3425E" />
-          <Text style={styles.actionText}>Live</Text>
+          <Text style={[styles.actionText, { color: colors.textSecondary }]}>Live</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.actionItem}>
           <Icon name="images" size={scale(20)} color="#45BD62" />
-          <Text style={styles.actionText}>Photo</Text>
+          <Text style={[styles.actionText, { color: colors.textSecondary }]}>Photo</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.actionItem}>
           <Icon name="videocam-outline" size={scale(20)} color="#9360F7" />
-          <Text style={styles.actionText}>Room</Text>
+          <Text style={[styles.actionText, { color: colors.textSecondary }]}>Room</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -52,7 +53,6 @@ export const CreatePostCard: React.FC = () => {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: Colors.white,
     paddingVertical: verticalScale(12),
     marginBottom: verticalScale(8),
   },
@@ -62,28 +62,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(15),
     marginBottom: verticalScale(12),
   },
-  avatar: {
-    width: scale(40),
-    height: scale(40),
-    borderRadius: scale(20),
-  },
   inputBox: {
     flex: 1,
     height: scale(40),
     borderRadius: scale(20),
-    borderWidth: 1,
-    borderColor: '#E4E6EB',
     justifyContent: 'center',
     paddingHorizontal: scale(15),
     marginHorizontal: scale(10),
   },
   placeholderText: {
-    color: Colors.textSecondary,
     fontSize: scale(14),
   },
   divider: {
     height: 1,
-    backgroundColor: '#E4E6EB',
     marginHorizontal: scale(15),
   },
   actionRow: {
@@ -100,6 +91,5 @@ const styles = StyleSheet.create({
     marginLeft: scale(8),
     fontSize: scale(13),
     fontWeight: '600',
-    color: Colors.textSecondary,
   },
 });

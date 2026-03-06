@@ -3,10 +3,13 @@ import { View, StyleSheet, FlatList } from 'react-native';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
 import { StoryCard } from './StoryCard';
 import { stories } from '../data/dummyFeedData';
+import { useTheme } from '../../../shared/theme/ThemeProvider';
 
 export const StoryHighlights: React.FC = () => {
+  const { colors } = useTheme();
+
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.surface }]}>
       <FlatList
         data={stories}
         horizontal
@@ -24,7 +27,6 @@ export const StoryHighlights: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     paddingVertical: verticalScale(12),
-    backgroundColor: '#FFFFFF',
     marginBottom: verticalScale(8),
   },
   listContent: {

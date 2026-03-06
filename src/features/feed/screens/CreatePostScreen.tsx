@@ -9,7 +9,6 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  StatusBar,
   ActivityIndicator,
   Alert,
 } from 'react-native';
@@ -17,32 +16,34 @@ import Video from 'react-native-video';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
-import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
 import { feedService } from '../../../shared/services/FeedService';
 import { mediaService, PickedFile } from '../../../shared/services/MediaService';
 import { authService } from '../../../shared/services/AuthService';
 import { Avatar } from '../../../shared/components/Avatar';
+import { useTheme } from '../../../shared/theme/ThemeProvider';
+import { Typography } from '../../../shared/components/Typography';
 
 interface CreatePostScreenProps {
   navigation: any;
 }
 
-const QuickChip: React.FC<{ icon: string; label: string }> = ({ icon, label }) => (
-  <TouchableOpacity style={styles.chip}>
-    <MaterialIcon name={icon} size={scale(18)} color={Colors.black} />
-    <Text style={styles.chipLabel}>{label}</Text>
+const QuickChip: React.FC<{ icon: string; label: string; colors: any }> = ({ icon, label, colors }) => (
+  <TouchableOpacity style={[styles.chip, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+    <MaterialIcon name={icon} size={scale(18)} color={colors.textTitle} />
+    <Text style={[styles.chipLabel, { color: colors.textTitle }]}>{label}</Text>
   </TouchableOpacity>
 );
 
-const MediaCard: React.FC<{ icon: string; label: string; color?: string; onPress?: () => void }> = ({ icon, label, color, onPress }) => (
-  <TouchableOpacity style={styles.mediaCard} onPress={onPress}>
-    <MaterialIcon name={icon} size={scale(24)} color={color || Colors.black} />
-    <Text style={styles.mediaLabel}>{label}</Text>
+const MediaCard: React.FC<{ icon: string; label: string; colors: any; color?: string; onPress?: () => void }> = ({ icon, label, colors, color, onPress }) => (
+  <TouchableOpacity style={[styles.mediaCard, { backgroundColor: colors.surface, borderColor: colors.divider }]} onPress={onPress}>
+    <MaterialIcon name={icon} size={scale(24)} color={color || colors.textTitle} />
+    <Text style={[styles.mediaLabel, { color: colors.textTitle }]}>{label}</Text>
   </TouchableOpacity>
 );
 
 export const CreatePostScreen: React.FC<CreatePostScreenProps> = ({ navigation }) => {
+  const { colors, isDark } = useTheme();
   const [postText, setPostText] = useState('');
   const [pickedMedia, setPickedMedia] = useState<PickedFile | null>(null);
   const [isPosting, setIsPosting] = useState(false);
@@ -81,17 +82,16 @@ export const CreatePostScreen: React.FC<CreatePostScreenProps> = ({ navigation }
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.white} />
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.surface }]}>
       
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { borderBottomColor: colors.divider }]}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Icon name="close" size={scale(28)} color={Colors.black} />
+          <Icon name="close" size={scale(28)} color={colors.textTitle} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>New post</Text>
+        <Typography variant="h3" color={colors.textTitle} style={styles.headerTitle}>New post</Typography>
         <TouchableOpacity>
-          <Icon name="ellipsis-horizontal" size={scale(24)} color={Colors.black} />
+          <Icon name="ellipsis-horizontal" size={scale(24)} color={colors.textTitle} />
         </TouchableOpacity>
       </View>
 
@@ -99,27 +99,29 @@ export const CreatePostScreen: React.FC<CreatePostScreenProps> = ({ navigation }
         {/* User Profile Info */}
         <View style={styles.userInfo}>
           <Avatar uri={user?.photoURL} size={60} />
-          <Text style={styles.userName}>{user?.displayName || 'User'}</Text>
+          <Typography variant="h3" color={colors.textTitle} style={styles.userName}>{user?.displayName || 'User'}</Typography>
         </View>
 
         {/* Quick Action Chips */}
-        <ScrollView 
-          horizontal 
-          showsHorizontalScrollIndicator={false} 
-          style={styles.chipScroll}
-          contentContainerStyle={styles.chipContainer}
-        >
-          <QuickChip icon="music" label="Music" />
-          <QuickChip icon="account-multiple" label="People" />
-          <QuickChip icon="map-marker" label="Location" />
-          <QuickChip icon="emoticon-outline" label="Feeling" />
-        </ScrollView>
+        <View>
+          <ScrollView 
+            horizontal 
+            showsHorizontalScrollIndicator={false} 
+            style={styles.chipScroll}
+            contentContainerStyle={styles.chipContainer}
+          >
+            <QuickChip icon="music" label="Music" colors={colors} />
+            <QuickChip icon="account-multiple" label="People" colors={colors} />
+            <QuickChip icon="map-marker" label="Location" colors={colors} />
+            <QuickChip icon="emoticon-outline" label="Feeling" colors={colors} />
+          </ScrollView>
+        </View>
 
         {/* Post Input */}
         <TextInput
-          style={styles.input}
+          style={[styles.input, { color: colors.textTitle }]}
           placeholder="What's on your mind?"
-          placeholderTextColor={Colors.textSecondary}
+          placeholderTextColor={colors.textSecondary}
           multiline
           value={postText}
           onChangeText={setPostText}
@@ -146,7 +148,7 @@ export const CreatePostScreen: React.FC<CreatePostScreenProps> = ({ navigation }
               style={styles.removeMediaButton}
               onPress={() => setPickedMedia(null)}
             >
-              <Icon name="close-circle" size={scale(24)} color={Colors.white} />
+              <Icon name="close-circle" size={scale(24)} color={colors.white} />
             </TouchableOpacity>
           </View>
         )}
@@ -156,46 +158,47 @@ export const CreatePostScreen: React.FC<CreatePostScreenProps> = ({ navigation }
       <KeyboardAvoidingView 
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.bottomSection}>
+        <View style={[styles.bottomSection, { borderTopColor: colors.divider, backgroundColor: colors.surface }]}>
           <View style={styles.mediaOptionsRow}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.mediaScrollContent}>
               <MediaCard 
                 icon="image-multiple" 
                 label="Gallery" 
                 color="#45BD62" 
+                colors={colors}
                 onPress={handlePickMedia}
               />
-              <MediaCard icon="auto-fix" label="AI images" color="#1877F2" />
-              <MediaCard icon="gif" label="GIF" color="#2ABBA7" />
-              <MediaCard icon="map-marker" label="Location" color="#F3425E" />
+              <MediaCard icon="auto-fix" label="AI images" color="#1877F2" colors={colors} />
+              <MediaCard icon="gif" label="GIF" color="#2ABBA7" colors={colors} />
+              <MediaCard icon="map-marker" label="Location" color="#F3425E" colors={colors} />
             </ScrollView>
           </View>
 
-          <View style={styles.actionFooter}>
+          <View style={[styles.actionFooter, { backgroundColor: isDark ? colors.background : '#F7F8FA' }]}>
             <View style={styles.footerLeft}>
-               <TouchableOpacity style={styles.footerButton}>
-                  <MaterialIcon name="account-group" size={scale(18)} color={Colors.black} />
-                  <Text style={styles.footerButtonText}>Friends</Text>
+               <TouchableOpacity style={[styles.footerButton, { backgroundColor: colors.divider }]}>
+                  <MaterialIcon name="account-group" size={scale(18)} color={colors.textTitle} />
+                  <Text style={[styles.footerButtonText, { color: colors.textTitle }]}>Friends</Text>
                </TouchableOpacity>
-               <TouchableOpacity style={[styles.footerButton, styles.toggleButton]}>
-                  <Icon name="logo-instagram" size={scale(18)} color={Colors.black} />
-                  <Text style={styles.footerButtonText}>On</Text>
+               <TouchableOpacity style={[styles.footerButton, styles.toggleButton, { backgroundColor: colors.divider }]}>
+                  <Icon name="logo-instagram" size={scale(18)} color={colors.textTitle} />
+                  <Text style={[styles.footerButtonText, { color: colors.textTitle }]}>On</Text>
                </TouchableOpacity>
-               <TouchableOpacity style={[styles.footerButton, styles.toggleButton]}>
-                  <MaterialIcon name="at" size={scale(18)} color={Colors.black} />
-                  <Text style={styles.footerButtonText}>Off</Text>
+               <TouchableOpacity style={[styles.footerButton, styles.toggleButton, { backgroundColor: colors.divider }]}>
+                  <MaterialIcon name="at" size={scale(18)} color={colors.textTitle} />
+                  <Text style={[styles.footerButtonText, { color: colors.textTitle }]}>Off</Text>
                </TouchableOpacity>
             </View>
             
             <TouchableOpacity 
-              style={[styles.postButton, (!postText.trim() && !pickedMedia) && styles.postButtonDisabled]}
+              style={[styles.postButton, (!postText.trim() && !pickedMedia) ? { backgroundColor: colors.divider } : { backgroundColor: colors.primary }]}
               onPress={handlePost}
               disabled={(!postText.trim() && !pickedMedia) || isPosting}
             >
               {isPosting ? (
-                <ActivityIndicator color={Colors.white} size="small" />
+                <ActivityIndicator color={colors.white} size="small" />
               ) : (
-                <Text style={[styles.postButtonText, (!postText.trim() && !pickedMedia) && styles.postTextDisabled]}>Post</Text>
+                <Text style={[styles.postButtonText, { color: colors.white }, (!postText.trim() && !pickedMedia) && { color: colors.textSecondary }]}>Post</Text>
               )}
             </TouchableOpacity>
           </View>
@@ -208,7 +211,6 @@ export const CreatePostScreen: React.FC<CreatePostScreenProps> = ({ navigation }
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.white,
   },
   header: {
     flexDirection: 'row',
@@ -217,12 +219,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(15),
     paddingVertical: verticalScale(10),
     borderBottomWidth: 1,
-    borderBottomColor: '#F0F2F5',
   },
   headerTitle: {
-    fontSize: scale(18),
-    fontWeight: '700',
-    color: Colors.black,
   },
   scrollContent: {
     flexGrow: 1,
@@ -233,15 +231,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(15),
     paddingTop: verticalScale(15),
   },
-  avatar: {
-    width: scale(60),
-    height: scale(60),
-    borderRadius: scale(30),
-  },
   userName: {
-    fontSize: scale(20),
-    fontWeight: '700',
-    color: Colors.black,
     marginLeft: scale(12),
   },
   chipScroll: {
@@ -254,9 +244,7 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.white,
     borderWidth: 1,
-    borderColor: '#E4E6EB',
     borderRadius: scale(20),
     paddingHorizontal: scale(12),
     paddingVertical: verticalScale(6),
@@ -266,20 +254,16 @@ const styles = StyleSheet.create({
     marginLeft: scale(6),
     fontSize: scale(15),
     fontWeight: '600',
-    color: Colors.black,
   },
   input: {
     padding: scale(15),
     fontSize: scale(22),
-    color: Colors.black,
     marginTop: verticalScale(10),
     minHeight: scale(200),
     textAlignVertical: 'top',
   },
   bottomSection: {
     borderTopWidth: 1,
-    borderTopColor: '#E4E6EB',
-    backgroundColor: Colors.white,
   },
   mediaOptionsRow: {
     paddingVertical: verticalScale(12),
@@ -288,9 +272,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(15),
   },
   mediaCard: {
-    backgroundColor: Colors.white,
     borderWidth: 1,
-    borderColor: '#E4E6EB',
     borderRadius: scale(12),
     width: scale(90),
     height: scale(70),
@@ -307,7 +289,6 @@ const styles = StyleSheet.create({
     marginTop: verticalScale(4),
     fontSize: scale(13),
     fontWeight: '600',
-    color: Colors.black,
   },
   actionFooter: {
     flexDirection: 'row',
@@ -315,7 +296,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: scale(15),
     paddingVertical: verticalScale(12),
-    backgroundColor: '#F7F8FA',
   },
   footerLeft: {
     flexDirection: 'row',
@@ -324,37 +304,26 @@ const styles = StyleSheet.create({
   footerButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#E4E6EB',
     paddingHorizontal: scale(10),
     paddingVertical: verticalScale(6),
     borderRadius: scale(20),
     marginRight: scale(8),
   },
   toggleButton: {
-      backgroundColor: '#E4E6EB',
   },
   footerButtonText: {
     marginLeft: scale(4),
     fontSize: scale(14),
     fontWeight: '600',
-    color: Colors.black,
   },
   postButton: {
-    backgroundColor: '#1877F2',
     paddingHorizontal: scale(25),
     paddingVertical: verticalScale(10),
     borderRadius: scale(6),
   },
-  postButtonDisabled: {
-    backgroundColor: '#E4E6EB',
-  },
   postButtonText: {
-    color: Colors.white,
     fontSize: scale(16),
     fontWeight: '700',
-  },
-  postTextDisabled: {
-    color: '#B0B3B8',
   },
   mediaPreviewContainer: {
     marginHorizontal: scale(15),

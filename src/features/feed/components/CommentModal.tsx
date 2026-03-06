@@ -6,23 +6,21 @@ import {
   Modal,
   TouchableOpacity,
   FlatList,
-  TextInput,
   KeyboardAvoidingView,
   Platform,
   TouchableWithoutFeedback,
-  Keyboard,
   Image,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import database from '@react-native-firebase/database';
-import { Colors } from '../../../shared/theme/colors';
 import { scale, verticalScale } from '../../../shared/utils/scaling';
 import { Comment, User, ReactionType } from '../models/FeedModels';
 import { CommentInput } from './CommentInput';
 import { feedService } from '../../../shared/services/FeedService';
 import { Avatar } from '../../../shared/components/Avatar';
 import { Images } from '../../../assets/images';
+import { useTheme } from '../../../shared/theme/ThemeProvider';
 
 const reactionIconMap: Record<string, { icon: any }> = {
   like: { icon: Images.reacts.like },
@@ -40,35 +38,38 @@ interface CommentItemProps {
 }
 
 const CommentItem: React.FC<CommentItemProps> = ({ comment, isReply }) => {
+  const { colors } = useTheme();
   return (
     <View style={[styles.commentContainer, isReply && styles.replyContainer]}>
       <View style={styles.commentHeader}>
         <Avatar uri={comment.userAvatar} size={isReply ? 32 : 40} />
         <View style={styles.commentContent}>
-          <View style={styles.bubble}>
+          <View style={[styles.bubble, { backgroundColor: colors.inputBackground }]}>
             {comment.hasBadge && (
               <View style={styles.badgeRow}>
-                <MaterialIcon name="diamond-stone" size={scale(12)} color={Colors.textSecondary} />
-                <Text style={styles.badgeText}>{comment.hasBadge}</Text>
+                <MaterialIcon name="diamond-stone" size={scale(12)} color={colors.textSecondary} />
+                <Text style={[styles.badgeText, { color: colors.textSecondary }]}>{comment.hasBadge}</Text>
               </View>
             )}
-            <Text style={styles.userName}>{comment.userName}</Text>
-            <Text style={styles.commentText}>{comment.text}</Text>
+            <Text style={[styles.userName, { color: colors.textTitle }]}>{comment.userName}</Text>
+            <Text style={[styles.commentText, { color: colors.textTitle }]}>{comment.text}</Text>
           </View>
           
           <View style={styles.commentActions}>
-            <Text style={styles.actionText}>{comment.timestamp}</Text>
-            <TouchableOpacity><Text style={styles.actionButton}>Like</Text></TouchableOpacity>
-            <TouchableOpacity><Text style={styles.actionButton}>Reply</Text></TouchableOpacity>
+            <Text style={[styles.actionText, { color: colors.textSecondary }]}>{comment.timestamp}</Text>
+            <TouchableOpacity><Text style={[styles.actionButton, { color: colors.textSecondary }]}>Like</Text></TouchableOpacity>
+            <TouchableOpacity><Text style={[styles.actionButton, { color: colors.textSecondary }]}>Reply</Text></TouchableOpacity>
             {comment.likes > 0 && (
-              <View style={styles.likesCount}>
-                <Text style={styles.likesText}>{comment.likes}</Text>
+              <View style={[styles.likesCount, { backgroundColor: colors.surface, shadowColor: colors.textTitle }]}>
+                <Text style={[styles.likesText, { color: colors.textSecondary }]}>{comment.likes}</Text>
                 <View style={styles.miniReaction}>
                   <Image source={Images.reacts.like} style={styles.miniReactionImage} resizeMode="contain" />
                 </View>
-                <View style={[styles.miniReaction, { marginLeft: scale(-2) }]}>
-                  <Image source={Images.reacts.love} style={styles.miniReactionImage} resizeMode="contain" />
-                </View>
+                {comment.likes > 1 && (
+                    <View style={[styles.miniReaction, { marginLeft: scale(-2) }]}>
+                        <Image source={Images.reacts.love} style={styles.miniReactionImage} resizeMode="contain" />
+                    </View>
+                )}
               </View>
             )}
           </View>
@@ -77,7 +78,7 @@ const CommentItem: React.FC<CommentItemProps> = ({ comment, isReply }) => {
       
       {comment.replies && comment.replies.map(reply => (
         <View key={reply.id} style={styles.threadedReply}>
-          <View style={styles.threadLine} />
+          <View style={[styles.threadLine, { borderLeftColor: colors.divider }]} />
           <CommentItem comment={reply} isReply={true} />
         </View>
       ))}
@@ -102,6 +103,7 @@ export const CommentModal: React.FC<CommentModalProps> = ({
   currentUser,
   postId,
 }) => {
+  const { colors } = useTheme();
   const [liveComments, setLiveComments] = useState<Comment[]>([]);
   const [liveReactionSummary, setLiveReactionSummary] = useState(postReactions);
   const [liveReactionTypes, setLiveReactionTypes] = useState<ReactionType[]>([]);
@@ -164,13 +166,13 @@ export const CommentModal: React.FC<CommentModalProps> = ({
         
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.modalContent}
+          style={[styles.modalContent, { backgroundColor: colors.surface }]}
         >
           <View style={styles.dragHandleContainer}>
-            <View style={styles.dragHandle} />
+            <View style={[styles.dragHandle, { backgroundColor: colors.divider }]} />
           </View>
 
-          <View style={styles.modalHeader}>
+          <View style={[styles.modalHeader, { borderBottomColor: colors.divider }]}>
             <View style={styles.headerReactions}>
               <View style={styles.reactionRow}>
                 {liveReactionTypes.map((type, index) => {
@@ -188,17 +190,17 @@ export const CommentModal: React.FC<CommentModalProps> = ({
                     </View>
                   );
                 })}
-                <Text style={[styles.reactionTotal, liveReactionTypes.length > 0 && { marginLeft: scale(8) }]}>
+                <Text style={[styles.reactionTotal, { color: colors.textSecondary }, liveReactionTypes.length > 0 && { marginLeft: scale(8) }]}>
                   {liveReactionSummary ? liveReactionSummary.split(' ')[0] : '0'}
                 </Text>
               </View>
             </View>
-            <Text style={styles.shareCount}>{liveSharesCount} {liveSharesCount === 1 ? 'share' : 'shares'}</Text>
+            <Text style={[styles.shareCount, { color: colors.textSecondary }]}>{liveSharesCount} {liveSharesCount === 1 ? 'share' : 'shares'}</Text>
           </View>
 
           <TouchableOpacity style={styles.relevantSelector}>
-            <Text style={styles.relevantText}>Most relevant</Text>
-            <Icon name="chevron-down" size={scale(16)} color={Colors.black} />
+            <Text style={[styles.relevantText, { color: colors.textTitle }]}>Most relevant</Text>
+            <Icon name="chevron-down" size={scale(16)} color={colors.textTitle} />
           </TouchableOpacity>
 
           <FlatList
@@ -229,7 +231,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.4)',
   },
   modalContent: {
-    backgroundColor: Colors.white,
     borderTopLeftRadius: scale(15),
     borderTopRightRadius: scale(15),
     height: '90%',
@@ -242,7 +243,6 @@ const styles = StyleSheet.create({
   dragHandle: {
     width: scale(40),
     height: scale(4),
-    backgroundColor: '#E4E6EB',
     borderRadius: 2,
   },
   modalHeader: {
@@ -251,7 +251,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(15),
     paddingBottom: verticalScale(10),
     borderBottomWidth: 1,
-    borderBottomColor: '#F0F2F5',
   },
   headerReactions: {
     flexDirection: 'row',
@@ -276,12 +275,10 @@ const styles = StyleSheet.create({
   reactionTotal: {
     fontSize: scale(14),
     fontWeight: '600',
-    color: Colors.textSecondary,
     marginLeft: scale(8),
   },
   shareCount: {
     fontSize: scale(14),
-    color: Colors.textSecondary,
   },
   relevantSelector: {
     flexDirection: 'row',
@@ -303,22 +300,11 @@ const styles = StyleSheet.create({
   commentHeader: {
     flexDirection: 'row',
   },
-  commentAvatar: {
-    width: scale(40),
-    height: scale(40),
-    borderRadius: scale(20),
-  },
-  replyAvatar: {
-    width: scale(32),
-    height: scale(32),
-    borderRadius: scale(16),
-  },
   commentContent: {
     marginLeft: scale(8),
     flex: 1,
   },
   bubble: {
-    backgroundColor: '#F0F2F5',
     borderRadius: scale(18),
     paddingHorizontal: scale(12),
     paddingVertical: verticalScale(8),
@@ -332,17 +318,14 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: scale(11),
-    color: Colors.textSecondary,
     marginLeft: scale(4),
   },
   userName: {
     fontSize: scale(14),
     fontWeight: '700',
-    color: Colors.black,
   },
   commentText: {
     fontSize: scale(14),
-    color: Colors.black,
     marginTop: verticalScale(2),
   },
   commentActions: {
@@ -353,13 +336,11 @@ const styles = StyleSheet.create({
   },
   actionText: {
     fontSize: scale(12),
-    color: Colors.textSecondary,
     marginRight: scale(15),
   },
   actionButton: {
     fontSize: scale(13),
     fontWeight: '700',
-    color: Colors.textSecondary,
     marginRight: scale(15),
   },
   likesCount: {
@@ -368,18 +349,15 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 0,
     bottom: verticalScale(-2),
-    backgroundColor: Colors.white,
     paddingHorizontal: scale(4),
     borderRadius: scale(10),
     elevation: 1,
-    shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 1,
   },
   likesText: {
     fontSize: scale(12),
-    color: Colors.textSecondary,
     marginRight: scale(4),
   },
   miniReaction: {
@@ -405,46 +383,7 @@ const styles = StyleSheet.create({
     top: scale(-30),
     bottom: scale(16),
     width: 2,
-    backgroundColor: '#E4E6EB',
     borderBottomLeftRadius: 10,
     borderLeftWidth: 2,
-    borderColor: '#E4E6EB',
-  },
-  inputContainer: {
-    borderTopWidth: 1,
-    borderTopColor: '#E4E6EB',
-    backgroundColor: Colors.white,
-    padding: scale(10),
-  },
-  inputFocused: {
-    paddingBottom: Platform.OS === 'ios' ? verticalScale(20) : verticalScale(10),
-  },
-  inputInner: {
-    backgroundColor: '#F0F2F5',
-    borderRadius: scale(20),
-    paddingHorizontal: scale(15),
-    maxHeight: verticalScale(100),
-  },
-  input: {
-    fontSize: scale(15),
-    color: Colors.black,
-    paddingVertical: verticalScale(8),
-  },
-  toolbar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: verticalScale(10),
-    paddingHorizontal: scale(5),
-  },
-  toolbarLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  toolbarButton: {
-    marginRight: scale(20),
-  },
-  sendButton: {
-    padding: scale(5),
   },
 });
