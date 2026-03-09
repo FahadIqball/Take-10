@@ -159,6 +159,11 @@ class AuthService {
             callback(user);
         });
     }
+    async updateProfile(updates: { displayName?: string, photoURL?: string }) {
+        const user = auth().currentUser;
+        if (!user) throw new Error('User not logged in');
+        await user.updateProfile(updates);
+    }
 }
 
 export const authService = new AuthService();

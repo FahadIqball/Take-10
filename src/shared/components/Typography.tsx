@@ -9,7 +9,7 @@ interface TextProps {
     color?: string;
 }
 
-export const Typography: React.FC<TextProps & { variant?: 'title' | 'heading' | 'text' | 'largeDescription' | 'h3' | 'h4' | 'body1' | 'body2', numberOfLines?: number }> = ({ 
+export const Typography: React.FC<TextProps & { variant?: 'title' | 'heading' | 'text' | 'largeDescription' | 'h2' | 'h3' | 'h4' | 'body1' | 'body2', numberOfLines?: number }> = ({ 
     children, 
     style, 
     variant = 'text', 
@@ -22,6 +22,7 @@ export const Typography: React.FC<TextProps & { variant?: 'title' | 'heading' | 
         switch (variant) {
             case 'title': return styles.title;
             case 'heading': return styles.heading;
+            case 'h2': return { fontSize: scale(24), fontWeight: '900' };
             case 'h3': return { fontSize: scale(18), fontWeight: '800' };
             case 'h4': return { fontSize: scale(16), fontWeight: '700' };
             case 'body1': return { fontSize: scale(16), fontWeight: '500' };
@@ -35,6 +36,7 @@ export const Typography: React.FC<TextProps & { variant?: 'title' | 'heading' | 
         switch (variant) {
             case 'title': return colors.darkPurple;
             case 'heading': return colors.textTitle;
+            case 'h2': 
             case 'h3':
             case 'h4':
             case 'body1': return colors.textTitle;

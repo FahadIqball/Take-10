@@ -1,0 +1,120 @@
+{
+  "rules": {
+    "public_profiles": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'admin'"
+      }
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'admin'",
+        ".write": "auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'admin'",
+        "displayName": { ".read": "auth != null" },
+        "email": { ".read": "auth != null" },
+        "photoURL": { ".read": "auth != null" },
+        "role": { ".read": "auth != null" },
+        "settings": {
+          ".read": "auth != null" 
+        },
+        "friends": {
+          ".read": "auth != null",
+          "$friendId": {
+            ".write": "auth.uid === $uid || auth.uid === $friendId"
+          }
+        },
+        "friendRequests": {
+          "$senderId": {
+            ".read": "auth.uid === $uid || auth.uid === $senderId",
+            ".write": "auth.uid === $uid || auth.uid === $senderId"
+          }
+        },
+        "fcmTokens": {
+          ".read": "auth.uid === $uid",
+          ".write": "auth.uid === $uid"
+        },
+        "presence": {
+          ".read": "auth != null",
+          ".write": "auth.uid === $uid"
+        },
+        "groups": {
+          ".read": "auth.uid === $uid",
+          "$groupId": {
+            ".write": "auth.uid === $uid || (auth != null && root.child('users').child($uid).child('friends').hasChild(auth.uid))"
+          }
+        }
+      },
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin'"
+    },
+    "user_chats": {
+      "$uid": {
+        ".read": "auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'admin'",
+        "$otherUid": {
+          ".write": "auth.uid === $uid || auth.uid === $otherUid"
+        }
+      }
+    },
+    "direct_messages": {
+      "$chatId": {
+        ".read": "auth != null && ($chatId.contains(auth.uid) || root.child('users').child(auth.uid).child('role').val() === 'admin')",
+        ".write": "auth != null && ($chatId.contains(auth.uid) || root.child('users').child(auth.uid).child('role').val() === 'admin')"
+      }
+    },
+    "groups": {
+      "$groupId": {
+        ".read": "auth != null && (data.child('members').hasChild(auth.uid) || root.child('users').child(auth.uid).child('role').val() === 'admin')",
+        ".write": "auth != null && (!data.exists() || data.child('members').hasChild(auth.uid) || root.child('users').child(auth.uid).child('role').val() === 'admin')",
+        "metadata": {
+           ".write": "auth != null && (data.parent().child('members').hasChild(auth.uid) || root.child('users').child(auth.uid).child('role').val() === 'admin')"
+        },
+        "members": {
+           "$memberId": {
+              ".write": "auth != null"
+           }
+        },
+        "messages": {
+          ".write": "auth != null && (data.parent().child('members').hasChild(auth.uid) || root.child('users').child(auth.uid).child('role').val() === 'admin')"
+        }
+      }
+    },
+    "chats": {
+      "$userId": {
+        ".read": "auth != null && (auth.uid === $userId || root.child('users').child(auth.uid).child('role').val() === 'admin')",
+        ".write": "auth != null && (auth.uid === $userId || root.child('users').child(auth.uid).child('role').val() === 'admin')"
+      }
+    },
+    "posts": {
+      ".read": "auth != null",
+      ".indexOn": ["timestamp"],
+      "$postId": {
+        ".write": "auth != null && (!data.exists() ? newData.child('userId').val() === auth.uid : data.child('userId').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin')",
+        "reactions": {
+          "$uid": {
+            ".write": "auth.uid === $uid"
+          }
+        }
+      }
+    },
+    "reels": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      ".indexOn": ["timestamp"]
+    },
+    "post_comments": {
+      ".read": "auth != null",
+      "$postId": {
+        "$commentId": {
+          ".write": "auth != null && (!data.exists() ? newData.child('userId').val() === auth.uid : data.child('userId').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin')"
+        }
+      }
+    },
+    "user_notifications": {
+      "$userId": {
+        ".read": "auth.uid === $userId",
+        "$notifId": {
+          ".write": "auth != null && (!data.exists() || auth.uid === $userId)"
+        }
+      }
+    }
+  }
+}

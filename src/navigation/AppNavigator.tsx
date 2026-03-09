@@ -27,6 +27,9 @@ import { DrawerNavigator } from './DrawerNavigator';
 import { AdminNavigator } from './AdminNavigator';
 import { NotificationsScreen } from '../features/social/screens/NotificationsScreen';
 import { MessagesListScreen } from '../features/messages/screens/MessagesListScreen';
+import { ProfileScreen } from '../features/social/screens/ProfileScreen';
+import { ReelsScreen } from '../features/feed/screens/ReelsScreen';
+import { SearchScreen } from '../features/social/screens/SearchScreen';
 import { RootStackParamList } from './navigation';
 import { authService } from '../shared/services/AuthService';
 
@@ -37,7 +40,7 @@ export const AppNavigator = () => {
     const [initialRoute, setInitialRoute] = useState<keyof RootStackParamList>('Login');
 
     useEffect(() => {
-        const unsubscribe = authService.onAuthStateChanged(async (user) => {
+        const unsubscribe = authService.onAuthStateChanged(async (user: any) => {
             if (user) {
                 try {
                     const role = await authService.getUserRole(user.uid);
@@ -90,6 +93,9 @@ export const AppNavigator = () => {
             <Stack.Screen name="CreatePost" component={CreatePostScreen} />
             <Stack.Screen name="Notifications" component={NotificationsScreen} />
             <Stack.Screen name="MessagesList" component={MessagesListScreen} />
+            <Stack.Screen name="Profile" component={ProfileScreen} />
+            <Stack.Screen name="Reels" component={ReelsScreen} />
+            <Stack.Screen name="Search" component={SearchScreen} />
             <Stack.Screen name="MainApp" component={DrawerNavigator} />
             <Stack.Screen name="AdminApp" component={AdminNavigator} />
         </Stack.Navigator>

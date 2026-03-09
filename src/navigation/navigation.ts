@@ -27,5 +27,8 @@ export type RootStackParamList = {
     CreatePost: undefined;
     Notifications: undefined;
     MessagesList: undefined;
+    Profile: { userId?: string };
+    Reels: undefined;
+    Search: undefined;
 };
 

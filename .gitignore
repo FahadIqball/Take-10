@@ -90,7 +90,5 @@ sentry.properties
 .vscode/
 
 # DB Rules / Local Data
-rules.json
-rules .json
 *.db
 *.sqlite

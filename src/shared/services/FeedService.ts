@@ -408,6 +408,133 @@ class FeedService {
 
     return () => commentsRef.off('value', onValueChange);
   }
+  /**
+   * Subscribe to posts from a specific user
+   */
+  subscribeToUserPosts(userId: string, callback: (posts: FeedPost[]) => void) {
+    const user = auth().currentUser;
+    const postsRef = database().ref('/posts').orderByChild('userId').equalTo(userId);
+
+    const onValueChange = postsRef.on('value', async (snapshot) => {
+      try {
+        const postList: any[] = [];
+        snapshot.forEach((childSnapshot) => {
+          postList.push({ ...childSnapshot.val(), id: childSnapshot.key });
+          return undefined;
+        });
+
+        // Most recent first
+        postList.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+        if (postList.length === 0) {
+          callback([]);
+          return;
+        }
+
+        const profiles: Record<string, any> = {};
+        // Fetch posts profiles and metadata in parallel
+        await Promise.all(postList.map(async (post) => {
+          try {
+            // Fetch profile if not already cached
+            if (!profiles[post.userId]) {
+              const profileSnap = await database().ref(`/public_profiles/${post.userId}`).once('value');
+              profiles[post.userId] = profileSnap.val() || { displayName: 'User', photoURL: null };
+            }
+
+            // If it's a shared post, fetch original data
+            if (post.sharedPostId) {
+               const sharedSnap = await database().ref(`/posts/${post.sharedPostId}`).once('value');
+               if (sharedSnap.exists()) {
+                 const sharedData = sharedSnap.val();
+                 const sharedProfileSnap = await database().ref(`/public_profiles/${sharedData.userId}`).once('value');
+                 const sProfile = sharedProfileSnap.val() || { displayName: 'User', photoURL: '' };
+                 post.sharedPost = {
+                   ...sharedData,
+                   userName: sProfile.displayName,
+                   userAvatar: sProfile.photoURL || null,
+                   timestamp: sharedData.timestamp ? new Date(sharedData.timestamp).toISOString() : new Date().toISOString(),
+                   reactions: [],
+                   commentsCount: 0,
+                 };
+               }
+            }
+
+            // Fetch metadata
+            const commentsRef = database().ref(`/post_comments/${post.id}`);
+            const sharesQuery = database().ref('/posts').orderByChild('sharedPostId').equalTo(post.id);
+            const [countSnap, latestSnap, sharesSnap] = await Promise.all([
+              commentsRef.once('value'),
+              commentsRef.limitToLast(2).once('value'),
+              sharesQuery.once('value')
+            ]);
+
+            post.commentsCount = countSnap.numChildren();
+            post.sharesCount = sharesSnap.numChildren();
+
+            const latestComments: any[] = [];
+            latestSnap.forEach((cSnap) => {
+              latestComments.push({ ...cSnap.val(), id: cSnap.key });
+              return undefined;
+            });
+            post.latestCommentsRaw = latestComments.reverse();
+          } catch (e) {
+            console.error(`Error fetching meta for post ${post.id}`, e);
+          }
+        }));
+
+        const formattedPosts: FeedPost[] = await Promise.all(postList.map(async (post) => {
+          const userProfile = profiles[post.userId] || { displayName: 'User', photoURL: '' };
+          
+          const reactionsObj = post.reactions || {};
+          const reactionCounts: Record<ReactionType, number> = {} as any;
+          Object.values(reactionsObj).forEach((type) => {
+            const rType = type as ReactionType;
+            reactionCounts[rType] = (reactionCounts[rType] || 0) + 1;
+          });
+
+          const currentUserReaction = user ? (reactionsObj[user.uid] as ReactionType | undefined) : null;
+          const formattedReactions = Object.entries(reactionCounts).map(([type, count]) => ({
+            type: type as ReactionType,
+            count
+          }));
+
+          const totalReactions = Object.keys(reactionsObj).length;
+          let reactionSummary = totalReactions > 0 ? (totalReactions === 1 ? userProfile.displayName : `${totalReactions} reactions`) : '';
+
+          const latestComments: Comment[] = await Promise.all((post.latestCommentsRaw || []).map(async (c: any) => {
+            const cProfileSnap = await database().ref(`/public_profiles/${c.userId}`).once('value');
+            const cProfile = cProfileSnap.val() || { displayName: 'User', photoURL: '' };
+            return {
+              ...c,
+              userName: cProfile.displayName,
+              userAvatar: cProfile.photoURL || null,
+              timestamp: c.timestamp ? new Date(c.timestamp).toISOString() : new Date().toISOString(),
+              likes: 0,
+            };
+          }));
+
+          return {
+            ...post,
+            userName: userProfile.displayName,
+            userAvatar: userProfile.photoURL || null,
+            timestamp: post.timestamp ? new Date(post.timestamp).toISOString() : new Date().toISOString(),
+            reactions: formattedReactions,
+            reactionSummary,
+            currentUserReaction,
+            commentsCount: post.commentsCount,
+            latestComments,
+          };
+        }));
+
+        callback(formattedPosts);
+      } catch (error) {
+        console.error('User posts subscription error:', error);
+        callback([]);
+      }
+    });
+
+    return () => postsRef.off('value', onValueChange);
+  }
 }
 
 export const feedService = new FeedService();
