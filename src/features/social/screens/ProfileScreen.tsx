@@ -40,6 +40,8 @@ export const ProfileScreen: React.FC<any> = ({ route, navigation }) => {
   const [friendsCount, setFriendsCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [updatingAvatar, setUpdatingAvatar] = useState(false);
+  const [friendshipStatus, setFriendshipStatus] = useState<'none' | 'pending' | 'friends'>('none');
+  const [requestLoading, setRequestLoading] = useState(false);
 
   useEffect(() => {
     if (!targetUserId) return;
@@ -61,6 +63,11 @@ export const ProfileScreen: React.FC<any> = ({ route, navigation }) => {
     friendsRef.once('value').then(snapshot => {
       setFriendsCount(snapshot.numChildren());
     });
+
+    // Check Friendship Status
+    if (!isOwnProfile) {
+      socialService.getFriendshipStatus(targetUserId).then(setFriendshipStatus);
+    }
 
     return () => {
       profileRef.off('value', onProfileValue);
@@ -89,6 +96,32 @@ export const ProfileScreen: React.FC<any> = ({ route, navigation }) => {
     } finally {
       setUpdatingAvatar(false);
     }
+  };
+
+  const handleAddFriend = async () => {
+    if (requestLoading || friendshipStatus === 'friends') return;
+    
+    setRequestLoading(true);
+    try {
+      if (friendshipStatus === 'none') {
+        await socialService.sendFriendRequest(targetUserId!);
+        setFriendshipStatus('pending');
+      } else if (friendshipStatus === 'pending') {
+        await socialService.cancelFriendRequest(targetUserId!);
+        setFriendshipStatus('none');
+      }
+    } catch (error) {
+      console.error('Friend request error:', error);
+    } finally {
+      setRequestLoading(false);
+    }
+  };
+
+  const handleMessage = () => {
+    navigation.navigate('Chat', { 
+      userId: targetUserId, 
+      userName: profileData?.displayName || 'User' 
+    });
   };
 
   const renderHeader = () => (
@@ -129,14 +162,41 @@ export const ProfileScreen: React.FC<any> = ({ route, navigation }) => {
 
         {/* Action Buttons */}
         <View style={styles.actionButtonsRow}>
-          <TouchableOpacity style={[styles.actionBtn, { backgroundColor: colors.primary }]}>
-            <Icon name="add-circle" size={scale(20)} color="#fff" />
-            <Text style={styles.actionBtnText}>Add to story</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.secondaryBtn, { backgroundColor: colors.divider }]}>
-            <MaterialIcon name="pencil" size={scale(20)} color={colors.textTitle} />
-            <Text style={[styles.secondaryBtnText, { color: colors.textTitle }]}>Edit profile</Text>
-          </TouchableOpacity>
+          {isOwnProfile ? (
+            <>
+              <TouchableOpacity style={[styles.actionBtn, { backgroundColor: colors.primary }]}>
+                <Icon name="add-circle" size={scale(20)} color="#fff" />
+                <Text style={styles.actionBtnText}>Add to story</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.secondaryBtn, { backgroundColor: colors.divider }]}>
+                <MaterialIcon name="pencil" size={scale(20)} color={colors.textTitle} />
+                <Text style={[styles.secondaryBtnText, { color: colors.textTitle }]}>Edit profile</Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <>
+              <TouchableOpacity 
+                style={[styles.actionBtn, { backgroundColor: friendshipStatus === 'pending' ? colors.divider : colors.primary }]}
+                onPress={handleAddFriend}
+              >
+                <Icon 
+                   name={friendshipStatus === 'friends' ? "people" : (friendshipStatus === 'pending' ? "person-remove" : "person-add")} 
+                   size={scale(20)} 
+                   color={friendshipStatus === 'pending' ? colors.textTitle : "#fff"} 
+                />
+                <Text style={[styles.actionBtnText, { color: friendshipStatus === 'pending' ? colors.textTitle : "#fff" }]}>
+                  {friendshipStatus === 'friends' ? 'Friends' : (friendshipStatus === 'pending' ? 'Cancel Request' : 'Add Friend')}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={[styles.secondaryBtn, { backgroundColor: colors.divider }]}
+                onPress={handleMessage}
+              >
+                <MaterialIcon name="facebook-messenger" size={scale(20)} color={colors.textTitle} />
+                <Text style={[styles.secondaryBtnText, { color: colors.textTitle }]}>Message</Text>
+              </TouchableOpacity>
+            </>
+          )}
           <TouchableOpacity style={[styles.moreBtn, { backgroundColor: colors.divider }]}>
             <Icon name="ellipsis-horizontal" size={scale(20)} color={colors.textTitle} />
           </TouchableOpacity>
@@ -145,16 +205,21 @@ export const ProfileScreen: React.FC<any> = ({ route, navigation }) => {
 
       <View style={[styles.horizontalDivider, { backgroundColor: colors.divider }]} />
 
-      {/* Lock Info */}
-      <View style={styles.lockInfoRow}>
-        <View style={[styles.lockIconCircle, { backgroundColor: colors.primary + '20' }]}>
-            <Icon name="shield-checkmark" size={scale(20)} color={colors.primary} />
-        </View>
-        <View style={styles.lockTextContainer}>
-            <Text style={[styles.lockTitle, { color: colors.textTitle }]}>You locked your profile</Text>
-            <TouchableOpacity><Text style={{ color: colors.primary, fontWeight: '600' }}>Learn more</Text></TouchableOpacity>
-        </View>
-      </View>
+      {/* Profile specific UI */}
+      {isOwnProfile ? (
+        <>
+            <View style={styles.lockInfoRow}>
+                <View style={[styles.lockIconCircle, { backgroundColor: colors.primary + '20' }]}>
+                    <Icon name="shield-checkmark" size={scale(20)} color={colors.primary} />
+                </View>
+                <View style={styles.lockTextContainer}>
+                    <Text style={[styles.lockTitle, { color: colors.textTitle }]}>You locked your profile</Text>
+                    <TouchableOpacity><Text style={{ color: colors.primary, fontWeight: '600' }}>Learn more</Text></TouchableOpacity>
+                </View>
+            </View>
+            <View style={[styles.thickDivider, { backgroundColor: colors.divider }]} />
+        </>
+      ) : null}
 
       <View style={[styles.thickDivider, { backgroundColor: colors.divider }]} />
 
@@ -208,26 +273,32 @@ export const ProfileScreen: React.FC<any> = ({ route, navigation }) => {
         </View>
         <View style={styles.introItem}>
           <Icon name="ellipsis-horizontal" size={scale(20)} color={colors.textSecondary} style={styles.introIcon} />
-          <Text style={[styles.introText, { color: colors.textTitle }]}>See your about info.</Text>
+          <Text style={[styles.introText, { color: colors.textTitle }]}>
+            {isOwnProfile ? 'See your about info.' : `See ${profileData?.displayName?.split(' ')[0]}'s about info.`}
+          </Text>
         </View>
 
-        <TouchableOpacity style={[styles.editPublicBtn, { backgroundColor: colors.divider }]}>
-          <Text style={[styles.editPublicText, { color: colors.textTitle }]}>Edit public details</Text>
-        </TouchableOpacity>
+        {isOwnProfile && (
+            <TouchableOpacity style={[styles.editPublicBtn, { backgroundColor: colors.divider }]}>
+                <Text style={[styles.editPublicText, { color: colors.textTitle }]}>Edit public details</Text>
+            </TouchableOpacity>
+        )}
       </View>
 
       <View style={[styles.horizontalDivider, { backgroundColor: colors.divider }]} />
 
       {/* Timeline Summary Box */}
-      <View style={styles.timelineBox}>
-        <View style={styles.timelineHeader}>
-            <Text style={[styles.timelineTitle, { color: colors.textTitle }]}>1478 friends posted on your <Text style={{ fontWeight: 'bold' }}>timeline</Text> for your birthday</Text>
-            <Icon name="ellipsis-horizontal" size={scale(18)} color={colors.textTitle} />
+      {isOwnProfile && (
+        <View style={styles.timelineBox}>
+            <View style={styles.timelineHeader}>
+                <Text style={[styles.timelineTitle, { color: colors.textTitle }]}>1478 friends posted on your <Text style={{ fontWeight: 'bold' }}>timeline</Text> for your birthday</Text>
+                <Icon name="ellipsis-horizontal" size={scale(18)} color={colors.textTitle} />
+            </View>
+            <TouchableOpacity style={[styles.seeAllBtn, { backgroundColor: colors.primary }]}>
+                <Text style={styles.seeAllText}>See All</Text>
+            </TouchableOpacity>
         </View>
-        <TouchableOpacity style={[styles.seeAllBtn, { backgroundColor: colors.primary }]}>
-            <Text style={styles.seeAllText}>See All</Text>
-        </TouchableOpacity>
-      </View>
+      )}
 
       <View style={[styles.thickDivider, { backgroundColor: colors.divider }]} />
       

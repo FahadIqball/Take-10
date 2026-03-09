@@ -33,7 +33,7 @@ export const FeedHeader: React.FC<FeedHeaderProps> = ({
   const actualIsDark = forceDark ? true : isDark;
 
   const iconColor = (tab: string) => {
-    if (activeTab === tab) return forceDark ? '#FFFFFF' : colors.primary;
+    if (activeTab === tab) return actualIsDark ? '#FFFFFF' : colors.primary;
     return themeColors.textSecondary;
   };
 
@@ -46,16 +46,30 @@ export const FeedHeader: React.FC<FeedHeaderProps> = ({
       />
       {!hideSearchRow && (
         <View style={styles.topRow}>
-          <Text style={[styles.logo, { color: forceDark ? '#fff' : colors.primary }]}>facebook</Text>
+          <View style={styles.leftArea}>
+            <TouchableOpacity 
+              style={styles.drawerButton}
+              onPress={() => (navigation as any).openDrawer()}
+            >
+              <Icon name="menu" size={scale(28)} color={actualIsDark ? '#fff' : colors.textTitle} />
+            </TouchableOpacity>
+            <Text style={[styles.logo, { color: actualIsDark ? '#fff' : colors.primary }]}>facebook</Text>
+          </View>
           <View style={styles.rightIcons}>
+            <TouchableOpacity 
+              style={[styles.iconButton, { backgroundColor: themeColors.divider }]}
+              onPress={() => navigation.navigate('CreatePost')}
+            >
+              <Icon name="add" size={scale(24)} color={actualIsDark ? '#fff' : colors.textTitle} />
+            </TouchableOpacity>
             <TouchableOpacity 
               style={[styles.iconButton, { backgroundColor: themeColors.divider }]}
               onPress={() => navigation.navigate('Search')}
             >
-              <Icon name="search" size={scale(22)} color={themeColors.textTitle} />
+              <Icon name="search" size={scale(22)} color={actualIsDark ? '#fff' : colors.textTitle} />
             </TouchableOpacity>
             <TouchableOpacity style={[styles.iconButton, { backgroundColor: themeColors.divider }]} onPress={() => navigation.navigate('MessagesList')}>
-              <Icon name="chatbubble-ellipses" size={scale(22)} color={themeColors.textTitle} />
+              <Icon name="chatbubble-ellipses" size={scale(22)} color={actualIsDark ? '#fff' : colors.textTitle} />
               <View style={[styles.badge, { borderColor: themeColors.surface }]}>
                 <Text style={styles.badgeText}>1</Text>
               </View>
@@ -66,34 +80,34 @@ export const FeedHeader: React.FC<FeedHeaderProps> = ({
       
       <View style={[styles.navRow, hideSearchRow && { paddingTop: verticalScale(5) }, { borderBottomColor: themeColors.divider }]}>
         <TouchableOpacity 
-            style={[styles.navItem, activeTab === 'home' && [styles.activeNavItem, { borderBottomColor: forceDark ? '#fff' : colors.primary }]]}
+            style={[styles.navItem, activeTab === 'home' && [styles.activeNavItem, { borderBottomColor: actualIsDark ? '#fff' : colors.primary }]]}
             onPress={() => navigation.navigate('Feed')}
         >
           <Icon name={activeTab === 'home' ? "home" : "home-outline"} size={scale(24)} color={iconColor('home')} />
         </TouchableOpacity>
         
         <TouchableOpacity 
-            style={[styles.navItem, activeTab === 'video' && [styles.activeNavItem, { borderBottomColor: forceDark ? '#fff' : colors.primary }]]}
+            style={[styles.navItem, activeTab === 'video' && [styles.activeNavItem, { borderBottomColor: actualIsDark ? '#fff' : colors.primary }]]}
             onPress={() => navigation.navigate('Reels')}
         >
           <Icon name={activeTab === 'video' ? "play-circle" : "play-circle-outline"} size={scale(24)} color={iconColor('video')} />
         </TouchableOpacity>
         
         <TouchableOpacity 
-            style={[styles.navItem, activeTab === 'friends' && [styles.activeNavItem, { borderBottomColor: forceDark ? '#fff' : colors.primary }]]}
+            style={[styles.navItem, activeTab === 'friends' && [styles.activeNavItem, { borderBottomColor: actualIsDark ? '#fff' : colors.primary }]]}
             onPress={() => navigation.navigate('Friends')}
         >
           <Icon name={activeTab === 'friends' ? "people" : "people-outline"} size={scale(24)} color={iconColor('friends')} />
         </TouchableOpacity>
 
         <TouchableOpacity 
-            style={[styles.navItem, activeTab === 'marketplace' && [styles.activeNavItem, { borderBottomColor: forceDark ? '#fff' : colors.primary }]]}
+            style={[styles.navItem, activeTab === 'marketplace' && [styles.activeNavItem, { borderBottomColor: actualIsDark ? '#fff' : colors.primary }]]}
         >
           <Icon name={activeTab === 'marketplace' ? "storefront" : "storefront-outline"} size={scale(24)} color={iconColor('marketplace')} />
         </TouchableOpacity>
 
         <TouchableOpacity 
-          style={[styles.navItem, activeTab === 'notifications' && [styles.activeNavItem, { borderBottomColor: forceDark ? '#fff' : colors.primary }]]}
+          style={[styles.navItem, activeTab === 'notifications' && [styles.activeNavItem, { borderBottomColor: actualIsDark ? '#fff' : colors.primary }]]}
           onPress={() => navigation.navigate('Notifications')}
         >
           <Icon name={activeTab === 'notifications' ? "notifications" : "notifications-outline"} size={scale(24)} color={iconColor('notifications')} />
@@ -105,7 +119,7 @@ export const FeedHeader: React.FC<FeedHeaderProps> = ({
         </TouchableOpacity>
 
         <TouchableOpacity 
-          style={[styles.navItem, activeTab === 'profile' && [styles.activeNavItem, { borderBottomColor: forceDark ? '#fff' : colors.primary }]]} 
+          style={[styles.navItem, activeTab === 'profile' && [styles.activeNavItem, { borderBottomColor: actualIsDark ? '#fff' : colors.primary }]]} 
           onPress={() => navigation.navigate('Profile')}
         >
           <Avatar 
@@ -131,10 +145,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(15),
     marginBottom: verticalScale(10),
   },
+  leftArea: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  drawerButton: {
+    marginRight: scale(10),
+  },
   logo: {
-    fontSize: scale(32),
+    fontSize: scale(28),
     fontWeight: 'bold',
-    letterSpacing: -1.5,
+    letterSpacing: -1.2,
   },
   rightIcons: {
     flexDirection: 'row',
