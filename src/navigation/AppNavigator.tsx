@@ -78,23 +78,16 @@ export const AppNavigator = () => {
             <Stack.Screen name="FeedbackSuccess" component={FeedbackSuccessScreen} />
             <Stack.Screen name="Loading" component={LoadingScreen} options={{ headerShown: false }} />
             <Stack.Screen name="PhoneVerification" component={PhoneVerificationScreen} />
-            <Stack.Screen name="OTPVerification" component={OTPVerificationScreen} />
             <Stack.Screen name="Chat" component={ChatScreen} />
             <Stack.Screen name="DirectChat" component={DirectChatScreen} />
             <Stack.Screen name="UserSearch" component={UserSearchScreen} />
-            <Stack.Screen name="Friends" component={FriendsScreen} />
             <Stack.Screen name="CreateGroup" component={CreateGroupScreen} />
             <Stack.Screen name="GroupChat" component={GroupChatScreen} />
             <Stack.Screen name="GroupDetails" component={GroupDetailsScreen} />
             <Stack.Screen name="PrivacySettings" component={PrivacySettingsScreen} />
-            <Stack.Screen name="Feed" component={FeedScreen} />
             <Stack.Screen name="PostDetail" component={PostDetailScreen} />
             <Stack.Screen name="MediaViewer" component={MediaViewerScreen} />
             <Stack.Screen name="CreatePost" component={CreatePostScreen} />
-            <Stack.Screen name="Notifications" component={NotificationsScreen} />
-            <Stack.Screen name="MessagesList" component={MessagesListScreen} />
-            <Stack.Screen name="Profile" component={ProfileScreen} />
-            <Stack.Screen name="Reels" component={ReelsScreen} />
             <Stack.Screen name="Search" component={SearchScreen} />
             <Stack.Screen name="MainApp" component={DrawerNavigator} />
             <Stack.Screen name="AdminApp" component={AdminNavigator} />

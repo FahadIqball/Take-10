@@ -1,29 +1,38 @@
 import React from 'react';
 import { createDrawerNavigator } from '@react-navigation/drawer';
 import { HomeScreen } from '../features/home/screens/HomeScreen';
-import { MessagesListScreen } from '../features/messages/screens/MessagesListScreen';
-import { Colors } from '../shared/theme/colors';
 import { FeedScreen } from '../features/feed/screens/FeedScreen';
+import { ReelsScreen } from '../features/feed/screens/ReelsScreen';
+import { FriendsScreen } from '../features/social/screens/FriendsScreen';
+import { NotificationsScreen } from '../features/social/screens/NotificationsScreen';
+import { ProfileScreen } from '../features/social/screens/ProfileScreen';
+import { MessagesListScreen } from '../features/messages/screens/MessagesListScreen';
 import { DrawerMenu } from '../shared/components/DrawerMenu';
+import { useTheme } from '../shared/theme/ThemeProvider';
 
 const Drawer = createDrawerNavigator();
 
 export const DrawerNavigator = () => {
+    const { colors } = useTheme();
     return (
         <Drawer.Navigator
             drawerContent={(props) => <DrawerMenu {...props} />}
+            initialRouteName="Feed"
             screenOptions={{
                 headerShown: false,
                 drawerStyle: {
-                    backgroundColor: Colors.darkPurple || '#1A1A2E',
-                    width: '75%',
+                    width: '85%',
+                    backgroundColor: colors.background,
                 },
-                overlayColor: 'transparent',
             }}
         >
-            <Drawer.Screen name="Dashboard" component={HomeScreen} />
             <Drawer.Screen name="Feed" component={FeedScreen} />
-            <Drawer.Screen name="Messages" component={MessagesListScreen} />
+            <Drawer.Screen name="Reels" component={ReelsScreen} />
+            <Drawer.Screen name="Friends" component={FriendsScreen} />
+            <Drawer.Screen name="Notifications" component={NotificationsScreen} />
+            <Drawer.Screen name="Profile" component={ProfileScreen} />
+            <Drawer.Screen name="MessagesList" component={MessagesListScreen} />
+            <Drawer.Screen name="Dashboard" component={HomeScreen} />
         </Drawer.Navigator>
     );
 };
