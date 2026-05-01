@@ -30,5 +30,6 @@ export type RootStackParamList = {
     Profile: { userId?: string };
     Reels: undefined;
     Search: undefined;
+    Call: { hasVideo: boolean, otherUser: any };
 };
 

@@ -6,10 +6,23 @@ import App from './App';
 import { name as appName } from './app.json';
 import { messagingService } from './src/shared/services/MessagingService';
 
+import RNCallKeep from 'react-native-callkeep';
+
 // Register messaging background handler
 messaging().setBackgroundMessageHandler(async remoteMessage => {
     console.log('Message handled in the background!', remoteMessage);
-    // You could also display a notification here using Notifee if needed
+    
+    if (remoteMessage.data?.type === 'CALL_INVITE') {
+        const { uuid, callerName, hasVideo } = remoteMessage.data;
+        // Wakes the app and shows system call UI
+        RNCallKeep.displayIncomingCall(
+            uuid, 
+            'TakeSio', 
+            callerName, 
+            'generic', 
+            hasVideo === 'true'
+        );
+    }
 });
 
 // Register Notifee background event handler

@@ -34,11 +34,17 @@ module.exports = async (req, res) => {
     return res.status(405).send('Method Not Allowed');
   }
 
-  const { targetUserId, groupId, senderId, title, body, data } = req.body;
+  let { targetUserId, groupId, senderId, title, body, data } = req.body;
+
+  if (targetUserId) {
+    targetUserId = String(targetUserId).trim();
+  }
 
   if (!targetUserId && !groupId) {
     return res.status(400).send('Missing targetUserId or groupId');
   }
+
+  console.log(`[Notify] Targeting UID: [${targetUserId}] Path: /users/${targetUserId}/fcmTokens`);
 
   try {
     const db = admin.database();
@@ -83,13 +89,33 @@ module.exports = async (req, res) => {
     }
 
     const message = {
-      notification: {
-        title: title || 'New Notification',
-        body: body || '',
-      },
       data: data || {},
       tokens: allTokens,
+      android: {
+        priority: 'high',
+        ttl: 0, // 0 means deliver immediately
+      },
+      apns: {
+        payload: {
+          aps: {
+            contentAvailable: true,
+          },
+        },
+        headers: {
+          'apns-priority': '10',
+          'apns-push-type': 'background',
+        },
+      },
     };
+
+    // For calls, we only send data so we can handle it in the background with CallKeep
+    // For other notifications, we include the notification object to show system notification
+    if (data?.type !== 'CALL_INVITE' && data?.type !== 'CALL_ACCEPT') {
+      message.notification = {
+        title: title || 'New Notification',
+        body: body || '',
+      };
+    }
 
     const response = await admin.messaging().sendEachForMulticast(message);
     
@@ -115,7 +141,7 @@ module.exports = async (req, res) => {
       }
     }
 
-    return res.status(200).json({ success: true, response });
+    return res.status(200).json({ success: true, response, targetedTokens: allTokens });
   } catch (error) {
     console.error('Error sending notification:', error);
     return res.status(500).json({ error: error.message });

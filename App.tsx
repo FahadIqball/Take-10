@@ -7,6 +7,7 @@ import { AppNavigator } from './src/navigation/AppNavigator';
 import { messagingService, setNavigationRef, onNavigationReady } from './src/shared/services/MessagingService';
 import { linking } from './src/navigation/linking';
 import { ThemeProvider, useTheme } from './src/shared/theme/ThemeProvider';
+import { CallManager } from './src/features/calls/components/CallManager';
 
 const AppContent = () => {
   const { isDark } = useTheme();
@@ -39,6 +40,7 @@ function App() {
             linking={linking}
             onReady={onNavigationReady}
           >
+            <CallManager />
             <AppContent />
           </NavigationContainer>
         </ThemeProvider>

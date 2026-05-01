@@ -30,6 +30,7 @@ import { MessagesListScreen } from '../features/messages/screens/MessagesListScr
 import { ProfileScreen } from '../features/social/screens/ProfileScreen';
 import { ReelsScreen } from '../features/feed/screens/ReelsScreen';
 import { SearchScreen } from '../features/social/screens/SearchScreen';
+import { CallScreen } from '../features/calls/components/CallScreen';
 import { RootStackParamList } from './navigation';
 import { authService } from '../shared/services/AuthService';
 
@@ -89,6 +90,7 @@ export const AppNavigator = () => {
             <Stack.Screen name="MediaViewer" component={MediaViewerScreen} />
             <Stack.Screen name="CreatePost" component={CreatePostScreen} />
             <Stack.Screen name="Search" component={SearchScreen} />
+            <Stack.Screen name="Call" component={CallScreen} options={{ presentation: 'fullScreenModal' }} />
             <Stack.Screen name="MainApp" component={DrawerNavigator} />
             <Stack.Screen name="AdminApp" component={AdminNavigator} />
         </Stack.Navigator>

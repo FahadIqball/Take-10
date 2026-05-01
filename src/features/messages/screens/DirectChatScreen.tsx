@@ -25,6 +25,7 @@ import { authService } from '../../../shared/services/AuthService';
 import { messagingService } from '../../../shared/services/MessagingService';
 import { mediaService } from '../../../shared/services/MediaService';
 import { useTheme } from '../../../shared/theme/ThemeProvider';
+import { useCall } from '../../calls/hooks/useCall';
 
 export const DirectChatScreen = ({ route, navigation }: any) => {
     const { colors, isDark } = useTheme();
@@ -33,6 +34,7 @@ export const DirectChatScreen = ({ route, navigation }: any) => {
     const [messages, setMessages] = useState<any[]>([]);
     const [editingMessage, setEditingMessage] = useState<any>(null);
     const [uploading, setUploading] = useState(false);
+    const { initiateCall } = useCall();
     
     // Recording States
     const [isLocked, setIsLocked] = useState(false);
@@ -407,11 +409,26 @@ export const DirectChatScreen = ({ route, navigation }: any) => {
 
     return (
         <SafeAreaView style={[styles.container, { backgroundColor: colors.surface }]}>
-            <BackButton />
-
             {/* Header */}
-            <View style={styles.header}>
-                <PageTitle style={styles.titleOverride}>{otherUserName || 'User'}</PageTitle>
+            <View style={styles.headerRow}>
+                <BackButton />
+                <View style={styles.headerInfo}>
+                    <Text style={[styles.headerName, { color: colors.textTitle }]}>{otherUserName || 'User'}</Text>
+                </View>
+                <View style={styles.headerActions}>
+                    <TouchableOpacity 
+                        onPress={() => initiateCall({ uid: otherUserId, displayName: otherUserName }, false)} 
+                        style={styles.actionButton}
+                    >
+                        <Icon name="call-outline" size={24} color={colors.primary} />
+                    </TouchableOpacity>
+                    <TouchableOpacity 
+                        onPress={() => initiateCall({ uid: otherUserId, displayName: otherUserName }, true)} 
+                        style={styles.actionButton}
+                    >
+                        <Icon name="videocam-outline" size={24} color={colors.primary} />
+                    </TouchableOpacity>
+                </View>
             </View>
 
             {/* Chat List */}
@@ -598,6 +615,31 @@ const styles = StyleSheet.create({
     listContent: {
         paddingHorizontal: scale(25),
         paddingBottom: verticalScale(20),
+        marginTop: verticalScale(20),
+    },
+    headerRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: scale(15),
+        height: verticalScale(60),
+        borderBottomWidth: 1,
+        borderBottomColor: 'rgba(0,0,0,0.05)',
+    },
+    headerInfo: {
+        flex: 1,
+        marginLeft: scale(10),
+    },
+    headerName: {
+        fontSize: scale(18),
+        fontWeight: 'bold',
+    },
+    headerActions: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    actionButton: {
+        marginLeft: scale(15),
+        padding: 5,
     },
     inputArea: {
         flexDirection: 'row',
